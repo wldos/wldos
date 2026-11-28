@@ -22,6 +22,7 @@ import com.wldos.cms.vo.WorkbenchListScope;
 import io.github.wldos.common.Constants;
 import io.github.wldos.common.utils.DateUtils;
 import io.github.wldos.common.utils.ObjectUtils;
+import io.github.wldos.common.vo.SelectOption;
 import com.wldos.platform.core.service.TermService;
 import io.github.wldos.platform.support.cms.dto.ContModelDto;
 import io.github.wldos.platform.support.cms.dto.PubTypeExt;
@@ -88,6 +89,14 @@ public class SpaceService extends NonEntityService {
 				body.getPubStatus());
 		chapter.setCanonicalPubId(canonicalId);
 		chapter.setHasPendingDraft(this.pubService.hasActiveDraft(canonicalId));
+		List<Term> termsType = this.termService.findAllByObjectAndClassType(canonicalId, TermTypeEnum.CATEGORY.toString());
+		if (termsType.isEmpty() && body.getParentId() != null) {
+			termsType = this.termService.findAllByObjectAndClassType(body.getParentId(), TermTypeEnum.CATEGORY.toString());
+		}
+		List<SelectOption> termTypeIds = termsType.stream()
+				.map(t -> SelectOption.of(t.getName(), t.getTermTypeId().toString()))
+				.collect(Collectors.toList());
+		chapter.setTermTypeIds(termTypeIds);
 		return chapter;
 	}
 
@@ -188,5 +197,9 @@ public class SpaceService extends NonEntityService {
 
 	public void shiftDisplayOrder(Long id, int step, Long userId, Long domainId, WorkbenchListScope scope) {
 		this.pubService.shiftSiblingOrder(id, step, userId, domainId, scope);
+	}
+
+	public List<SelectOption> listWorkbenchPubTypesInUse(Long userId, Long domainId) {
+		return this.pubService.listWorkbenchPubTypesInUse(userId, domainId);
 	}
 }

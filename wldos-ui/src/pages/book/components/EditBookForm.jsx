@@ -107,7 +107,6 @@ const UpdateForm = (props) => {
   const [cropSrc, setCropSrc] = useState('');
   const [type, setFileType] = useState(undefined);
   const [pubTypeOptions, setPubType] = useState([]);
-  const [termValue, setTermValue] = useState([]);
   const [tagValue, setTagValue] = useState([]);
 
   useEffect(async () => {
@@ -138,6 +137,9 @@ const UpdateForm = (props) => {
       (mainPic4 && `${ossUrl}${mainPic4}`) ||
       undefined;
     setPreviewUrl(firstAvailable);
+    if (values?.termTypeIds?.length) {
+      form.setFieldsValue({ termTypeIds: values.termTypeIds });
+    }
   }, []);
 
   const { validateFields } = form;
@@ -237,8 +239,13 @@ const UpdateForm = (props) => {
       city: geographic?.city?.key?? '',
       ...otherValues
     }
+    const termTypeIds = fieldsValue.termTypeIds;
+    if (!termTypeIds || !termTypeIds.length) {
+      message.error('请设置分类');
+      return;
+    }
     const value = {...values, ...fieldsValue};
-    if (policyRef.current?.save) {
+    if (values?.id && policyRef.current?.save) {
       const policyOk = await policyRef.current.save();
       if (policyOk === false) {
         return;
@@ -250,8 +257,6 @@ const UpdateForm = (props) => {
   const typeProps = {
     treeData: categories?? [],
     showSearch: true,
-    value: termValue,
-    onChange: setTermValue,
     treeCheckable: true,
     treeDefaultExpandAll: true,
     treeLine: true,

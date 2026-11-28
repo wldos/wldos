@@ -17,7 +17,7 @@ import io.github.wldos.common.exception.BaseException;
 import org.springframework.stereotype.Service;
 
 /**
- * 未加载商业点选模块时的契约占位：找回密码不走点选，仅邮箱准入与邮箱验证码。
+ * 未加载点选模块时的契约占位：找回密码不走点选，仅邮箱准入与邮箱验证码。
  *
  * @author Yuanxi Universe
  * @version 1.0

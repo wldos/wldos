@@ -24,6 +24,7 @@ import WorkbenchListPager from "@/pages/book/components/WorkbenchListPager";
 
 import WorkbenchSortableList from "@/pages/book/components/WorkbenchSortableList";
 
+
 import { fetchWorkbenchPolicyLimits, reorderWorks, shiftWork } from "@/pages/book/service";
 import {
   ACTION_WORK,
@@ -207,9 +208,9 @@ const BookList = (props) => {
 
     bookTotal,
 
-    bookPubTypesApplied,
-
     bookKeywordApplied,
+
+    bookPubTypesNarrow,
 
   } = props;
 
@@ -268,34 +269,53 @@ const BookList = (props) => {
 
 
 
-  const shiftBookOne = async (id, step) => {
+  const shiftBookOne = async (id, step, scope) => {
     const res = await shiftWork({
       id,
       step,
-      ...workbenchListScopeFields({
-        pubTypes: bookPubTypesApplied,
+      ...workbenchListScopeFields(scope || {
+        pubTypes: [],
         keyword: bookKeywordApplied,
       }),
     });
     if (res?.code !== 200) {
+      message.error(res?.message || '移动失败');
       return;
     }
     setVisible(false);
-    if (onReloadBooks) {
-      onReloadBooks();
-    }
   };
 
-  const buildConfigMenu = (curBook) => {
-    const index = (book || []).findIndex((b) => String(b.id) === String(curBook.id));
-    const canUp = canMoveUpInPagedList(index, bookPage?.current);
+  const buildConfigMenu = (curBook, listScope) => {
+    const scope = listScope || {
+      pubTypes: [],
+      keyword: bookKeywordApplied,
+      rows: book,
+      page: bookPage,
+      total: bookTotal,
+      onReload: onReloadBooks,
+    };
+    const { rows, page, total, onReload, onShift, pubTypes, keyword } = scope;
+    const index = (rows || []).findIndex((b) => String(b.id) === String(curBook.id));
+    const canUp = canMoveUpInPagedList(index, page?.current);
     const canDown = canMoveDownInPagedList(
       index,
-      book?.length || 0,
-      bookPage?.current,
-      bookPage?.pageSize,
-      bookTotal,
+      rows?.length || 0,
+      page?.current,
+      page?.pageSize,
+      total,
     );
+
+    const runShift = (step) => {
+      if (onShift) {
+        onShift(curBook.id, step).then(() => setVisible(false));
+        return;
+      }
+      shiftBookOne(curBook.id, step, { pubTypes, keyword }).then(() => {
+        if (onReload) {
+          onReload();
+        }
+      });
+    };
 
     return (
     <Menu>
@@ -331,7 +351,7 @@ const BookList = (props) => {
       <Menu.Item
         key="moveUp"
         disabled={!canUp}
-        onClick={() => shiftBookOne(curBook.id, -1)}
+        onClick={() => runShift(-1)}
       >
         上移
       </Menu.Item>
@@ -339,7 +359,7 @@ const BookList = (props) => {
       <Menu.Item
         key="moveDown"
         disabled={!canDown}
-        onClick={() => shiftBookOne(curBook.id, 1)}
+        onClick={() => runShift(1)}
       >
         下移
       </Menu.Item>
@@ -368,10 +388,16 @@ const BookList = (props) => {
 
               setVisible(false);
 
-              if (book?.length > 0) {
-
+              const remainInScope = (rows || []).filter((b) => String(b.id) !== String(curBook.id));
+              if (remainInScope.length > 0) {
+                history.push({ pathname: `/space/book/${remainInScope[0].id}` });
+              } else if (book?.length > 0) {
                 history.push({ pathname: `/space/book/${book[0].id}` });
-
+              } else {
+                history.push({ pathname: '/space/book' });
+              }
+              if (onReload) {
+                onReload();
               }
 
             }
@@ -402,7 +428,7 @@ const BookList = (props) => {
       orderedIds,
       reorderPage: (ids) => reorderWorks(buildWorkbenchReorderBody({
         orderedIds: ids,
-        pubTypes: bookPubTypesApplied,
+        pubTypes: bookPubTypesNarrow,
         keyword: bookKeywordApplied,
       })),
     });
@@ -413,13 +439,13 @@ const BookList = (props) => {
 
 
 
-  const renderSelectedExtra = (curBook) => (
+  const makeSelectedExtra = (listScope) => (curBook) => (
 
     <div className={styles.config}>
 
       <Dropdown
 
-        overlay={buildConfigMenu(curBook)}
+        overlay={buildConfigMenu(curBook, listScope)}
 
         trigger={['click']}
 
@@ -455,7 +481,14 @@ const BookList = (props) => {
 
   );
 
-
+  const listScope = {
+    pubTypes: bookPubTypesNarrow,
+    keyword: bookKeywordApplied,
+    rows: book,
+    page: bookPage,
+    total: bookTotal,
+    onReload: onReloadBooks,
+  };
 
   return (
 
@@ -470,7 +503,7 @@ const BookList = (props) => {
             items={book || []}
             selectedKey={currentBook?.id}
             onReorder={handleReorder}
-            renderSelectedExtra={renderSelectedExtra}
+            renderSelectedExtra={makeSelectedExtra(listScope)}
             onSelect={(selected) => {
               if (onMobileBookSelected) {
                 onMobileBookSelected(selected);

@@ -43,6 +43,7 @@ import io.github.wldos.common.exception.BaseException;
 import io.github.wldos.common.res.ResultCode;
 import io.github.wldos.common.dto.SQLTable;
 import io.github.wldos.common.res.PageQuery;
+import io.github.wldos.common.vo.SelectOption;
 import io.github.wldos.common.res.PageData;
 import io.github.wldos.common.utils.AtomicUtils;
 import io.github.wldos.common.utils.ObjectUtils;
@@ -740,6 +741,31 @@ public class PubService extends EntityService<PubDao, KPubs, Long> implements Pu
 		return count != null ? count.longValue() : 0L;
 	}
 
+	/**
+	 * 当前作者在工作台已创建过的主作品类型（去重），顺序与 {@link com.wldos.platform.core.enums.PubTypeEnum#listMainTypeNoPage()} 一致。
+	 */
+	public List<SelectOption> listWorkbenchPubTypesInUse(Long userId, Long domainId) {
+		List<String> raw;
+		if (domainId != null) {
+			raw = this.entityRepo.listDistinctMainWorkPubTypesByAuthorAndDomain(userId, Constants.TOP_PUB_ID, domainId);
+		} else {
+			raw = this.entityRepo.listDistinctMainWorkPubTypesByAuthor(userId, Constants.TOP_PUB_ID);
+		}
+		if (raw == null || raw.isEmpty()) {
+			return Collections.emptyList();
+		}
+		Set<String> used = new HashSet<>(raw);
+		List<String> order = PubTypeEnum.listMainTypeNoPage();
+		List<SelectOption> options = new ArrayList<>();
+		for (String name : order) {
+			if (!used.contains(name)) {
+				continue;
+			}
+			options.add(SelectOption.of(PubTypeEnum.valueOfName(name).getLabel(), name));
+		}
+		return options;
+	}
+
 	public long countPolicyWorkbenchChapters(Long userId, Long bookId) {
 		Long count = this.entityRepo.countCanonicalByAuthorParentAndType(userId, bookId, PubTypeEnum.CHAPTER.getName());
 		return count != null ? count.longValue() : 0L;
@@ -1243,9 +1269,12 @@ public class PubService extends EntityService<PubDao, KPubs, Long> implements Pu
 		String countSql = "select count(1) as total from ( " + sql + " ) w";
 		List<Map<String, Object>> all = this.commonOperate.getJdbcOperations().queryForList(countSql, params.toArray());
 		int total = Integer.parseInt(ObjectUtils.string(all.get(0).get("total")));
-		this.commonOperate.orderSql(sort, sql);
-		int currentPage = pageQuery.getCurrent();
 		int pageSize = pageQuery.getPageSize();
+		int currentPage = Math.max(1, pageQuery.getCurrent());
+		if (total <= 0 || pageSize <= 0) {
+			return new PageData<>(total, currentPage, pageSize, new ArrayList<>());
+		}
+		this.commonOperate.orderSql(sort, sql);
 		int totalPageNum = (total - 1) / pageSize + 1;
 		currentPage = Math.min(currentPage, totalPageNum);
 		List<V> list = this.commonOperate.execQueryForPage(vo, sql.toString(), currentPage, pageSize, params.toArray());

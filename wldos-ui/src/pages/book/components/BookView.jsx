@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState, useCallback, useMemo} from 'react';
-import {Form, Input, message, Alert, Space, Typography, Button, Tabs, Modal, Spin, Dropdown, Menu, Tag, Card, DatePicker} from "antd";
-import {SaveOutlined, CheckCircleOutlined, ClockCircleOutlined, EditOutlined, EyeOutlined, BoldOutlined, ItalicOutlined, LinkOutlined, PictureOutlined, UnorderedListOutlined, CodeOutlined, UndoOutlined, RedoOutlined, EyeOutlined as PreviewOutlined, QuestionCircleOutlined, SunOutlined, MoonOutlined, FullscreenOutlined, FullscreenExitOutlined, DownOutlined, SettingOutlined} from '@ant-design/icons';
+import {Form, Input, message, Alert, Space, Typography, Button, Tabs, Modal, Spin, Dropdown, Menu, Tag, Card, DatePicker, Popover} from "antd";
+import {SaveOutlined, CheckCircleOutlined, ClockCircleOutlined, EditOutlined, EyeOutlined, BoldOutlined, ItalicOutlined, UnderlineOutlined, FontColorsOutlined, LinkOutlined, PictureOutlined, UnorderedListOutlined, CodeOutlined, UndoOutlined, RedoOutlined, EyeOutlined as PreviewOutlined, QuestionCircleOutlined, SunOutlined, MoonOutlined, FullscreenOutlined, FullscreenExitOutlined, DownOutlined, SettingOutlined} from '@ant-design/icons';
 import './BaseView.less';
 import {loadTinyMCE} from "@/utils/loadTinyMCE";
 import {
@@ -25,6 +25,10 @@ import {
   fetchAssistantJobsForSource,
 } from '@book-publish-ext/assistantPublishCore';
 import { submitCmsReviewFromBookEditor, applyWebBookPublishRequest } from '@/pages/book/utils/cmsReviewPublish';
+import {
+  buildWorkbenchPlainExcerpt,
+  htmlContentToPlainText,
+} from '@/pages/book/utils/workbenchPlainExcerpt';
 import config from "@/utils/config";
 import { isDesktopEmbedded, purgeDesktopExternalAccount } from '@/utils/desktopEmbeddedBridge';
 import MarkdownImage from '@/components/MarkdownImage';
@@ -38,21 +42,36 @@ let CodeMirrorModules = null;
 const loadCodeMirror = async () => {
   if (CodeMirrorModules) return CodeMirrorModules;
   const [
-    { EditorView },
+    { EditorView, keymap },
     { EditorState },
     { markdown },
     { oneDark },
     { syntaxHighlighting, HighlightStyle },
-    { tags }
+    { tags },
+    { defaultKeymap, history, historyKeymap, indentWithTab },
   ] = await Promise.all([
     import('@codemirror/view'),
     import('@codemirror/state'),
     import('@codemirror/lang-markdown'),
     import('@codemirror/theme-one-dark'),
     import('@codemirror/language'),
-    import('@lezer/highlight')
+    import('@lezer/highlight'),
+    import('@codemirror/commands'),
   ]);
-  CodeMirrorModules = { EditorView, EditorState, markdown, oneDark, syntaxHighlighting, HighlightStyle, tags };
+  CodeMirrorModules = {
+    EditorView,
+    EditorState,
+    markdown,
+    oneDark,
+    syntaxHighlighting,
+    HighlightStyle,
+    tags,
+    keymap,
+    defaultKeymap,
+    history,
+    historyKeymap,
+    indentWithTab,
+  };
   return CodeMirrorModules;
 };
 
@@ -95,6 +114,19 @@ const loadSyntaxHighlighter = async () => {
 };
 
 export const {prefix} = config;
+
+const MARKDOWN_PRESET_TEXT_COLORS = [
+  '#000000', '#595959', '#8c8c8c', '#cf1322', '#d4380d',
+  '#d48806', '#389e0d', '#096dd9', '#531dab',
+];
+
+const normalizeMarkdownHexColor = (value) => {
+  const v = (value || '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(v) || /^#[0-9a-fA-F]{3}$/.test(v)) {
+    return v.toLowerCase();
+  }
+  return '#096dd9';
+};
 
 /** 绑定成功后合并：避免列表接口滞后/偶发空数组导致左侧分组空白（id 为 Long→JSON 字符串，用 `===` 见 MDC） */
 function mergeAssistantAccountIntoList(prevList, created) {
@@ -155,31 +187,45 @@ const createHighlightStyles = (HighlightStyle, tags) => {
   return { lightHighlightStyle, darkHighlightStyle };
 };
 
+const workbenchBodyPlain = (body, mimeType) => {
+  if (mimeType === 'text/markdown') {
+    return (body ?? '').trim();
+  }
+  return htmlContentToPlainText(body ?? '');
+};
 
+const isWorkbenchBodyEmpty = (body, mimeType) => !workbenchBodyPlain(body, mimeType);
+
+/** @returns {'saved'|'skipped'|'failed'} */
 const handleSave = async (fields, chapter = {pubTitle: '', pubContent: '',}) => {
 
   try {
-    if (!fields || !Object.keys(fields).length)
-      return false;
+    if (!fields || !Object.keys(fields).length) {
+      return 'skipped';
+    }
+    const chapterMime = chapter.pubMimeType === 'text/markdown' ? 'text/markdown' : 'text/html';
+    const fieldMime = fields.pubMimeType === 'text/markdown' ? 'text/markdown' : 'text/html';
     const sameBody =
-      chapter.pubContent === fields.pubContent && chapter.pubTitle === fields.pubTitle;
+      workbenchBodyPlain(chapter.pubContent, chapterMime)
+        === workbenchBodyPlain(fields.pubContent, fieldMime)
+      && chapter.pubTitle === fields.pubTitle;
     const sameStatus = String(chapter.pubStatus ?? '') === String(fields.pubStatus ?? '');
+    const sameExcerpt = String(chapter.pubExcerpt ?? '') === String(fields.pubExcerpt ?? '');
     // 申请发布等仅变更 pubStatus 时也必须请求保存（不能只比较正文）
-    if (sameBody && sameStatus) {
-      return false;
+    if (sameBody && sameStatus && sameExcerpt) {
+      return 'skipped';
     }
     const res = await saveChapter({
       ...fields,
     });
     if (res?.data !== 'ok') {
-      message.error(res.data.error?? '保存失败请重试');
-
-      return false;
+      message.error(res.data?.error ?? '保存失败请重试');
+      return 'failed';
     }
-    return true;
+    return 'saved';
   } catch (error) {
     message.error('保存失败请重试！');
-    return false;
+    return 'failed';
   }
 };
 
@@ -296,6 +342,7 @@ const BookView = ({
   }, [form, editorView]);
   const timerId = useRef(null);
   const dirtyRef = useRef(false); // 是否有未提交的改动
+  const pendingSaveChapterRef = useRef(null);
   const FOREGROUND_DELAY = 1000; // 前台节流
   const BACKGROUND_DELAY = 4000; // 后台节流
   const [debounceDelay, setDebounceDelay] = useState(FOREGROUND_DELAY);
@@ -410,12 +457,33 @@ const BookView = ({
     }
 
     // 懒加载 CodeMirror 模块
-    const { EditorView, EditorState, markdown, oneDark, syntaxHighlighting, HighlightStyle, tags } = await loadCodeMirror();
+    const {
+      EditorView,
+      EditorState,
+      markdown,
+      oneDark,
+      syntaxHighlighting,
+      HighlightStyle,
+      tags,
+      keymap,
+      defaultKeymap,
+      history,
+      historyKeymap,
+      indentWithTab,
+    } = await loadCodeMirror();
     const { lightHighlightStyle, darkHighlightStyle } = createHighlightStyles(HighlightStyle, tags);
 
     const extensions = [
+      history(),
+      keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
       markdown(),
       EditorView.lineWrapping,
+      EditorView.contentAttributes.of({
+        enterkeyhint: 'enter',
+        autocapitalize: 'off',
+        autocorrect: 'off',
+        spellcheck: 'false',
+      }),
       EditorView.theme({
         "&": {
           fontSize: "16px",
@@ -735,6 +803,13 @@ const BookView = ({
       });
   }, [isDarkTheme]);
 
+  const applyEmptyContentEditorUi = useCallback((body, mimeType) => {
+    if (isWorkbenchBodyEmpty(body, mimeType)) {
+      setModeLocked(false);
+      setIsNewContent(true);
+    }
+  }, []);
+
   const wait3s = useCallback(() => {
     dirtyRef.current = true;
     if (timerId.current) clearTimeout(timerId.current);
@@ -802,9 +877,28 @@ const BookView = ({
     // 不需要转换为HTML，因为保存时会根据模式决定格式
     form.setFieldsValue({pubContent: value});
 
+    applyEmptyContentEditorUi(value, 'text/markdown');
+
     // 触发自动保存（与富文本模式保持一致，每次内容变化都触发防抖）
     wait3s();
-  }, [form, lastMarkdownContent, markdownHistory, historyIndex, wait3s]);
+  }, [applyEmptyContentEditorUi, form, lastMarkdownContent, markdownHistory, historyIndex, wait3s]);
+
+  const applyMarkdownTextColor = useCallback((color) => {
+    if (!editorView) {
+      return;
+    }
+    const hex = normalizeMarkdownHexColor(color);
+    const selection = editorView.state.selection;
+    const selectedText = editorView.state.doc.sliceString(selection.main.from, selection.main.to);
+    const newText = `<span style="color: ${hex}">${selectedText || '文字'}</span>`;
+    editorView.dispatch({
+      changes: {
+        from: selection.main.from,
+        to: selection.main.to,
+        insert: newText,
+      },
+    });
+  }, [editorView]);
 
   // 处理富文本内容变化，自动生成标题ID
   const handleRichTextChange = useCallback((content) => {
@@ -830,8 +924,9 @@ const BookView = ({
       }
     }
 
+    applyEmptyContentEditorUi(processedContent !== content ? processedContent : content, 'text/html');
     wait3s();
-  }, [wait3s]);
+  }, [applyEmptyContentEditorUi, wait3s]);
 
   // 撤销操作
   const handleUndo = useCallback(() => {
@@ -1183,7 +1278,36 @@ const BookView = ({
   }, [editorMode, markdownContent, data, isDarkTheme]);
 
   useEffect(() => {
+    const chapterSnapshot = currentChapter;
+    if (!chapterSnapshot?.id) {
+      return undefined;
+    }
+    return () => {
+      if (!dirtyRef.current) {
+        return;
+      }
+      const fields = form.getFieldsValue();
+      if (String(fields?.id) !== String(chapterSnapshot.id)) {
+        return;
+      }
+      pendingSaveChapterRef.current = chapterSnapshot;
+      if (timerId.current) {
+        clearTimeout(timerId.current);
+        timerId.current = null;
+      }
+      form.submit();
+    };
+  }, [currentChapter?.id, currentChapter, form]); // currentChapter：切章时 cleanup 需绑定离开前的章节快照
+
+  useEffect(() => {
     if (currentChapter && currentChapter.id) {
+      dirtyRef.current = false;
+      pendingSaveChapterRef.current = null;
+      if (timerId.current) {
+        clearTimeout(timerId.current);
+        timerId.current = null;
+      }
+      setSaveStatus('idle');
       form.setFieldsValue({
         id: currentChapter.id,
         parentId: currentChapter.parentId,
@@ -1196,7 +1320,8 @@ const BookView = ({
       // 根据内容判断是否为新建内容
       const content = currentChapter.pubContent || '';
       const mimeType = currentChapter.pubMimeType;
-      const hasContent = content.trim() !== '';
+      const chapterMime = mimeType === 'text/markdown' ? 'text/markdown' : 'text/html';
+      const hasContent = !isWorkbenchBodyEmpty(content, chapterMime);
 
       setIsNewContent(!hasContent);
 
@@ -1226,12 +1351,11 @@ const BookView = ({
         }
       }
     }
-  }, [currentChapter]);
+  }, [currentChapter, form]);
 
   useEffect(() => {
-    form.setFieldsValue({pubContent: data});
-    wait3s();
-  }, [data]);
+    form.setFieldsValue({ pubContent: data ?? '' });
+  }, [data, form]);
 
   // 根据可见性/焦点动态调整节流；恢复可见时若存在未提交的改动则立即保存一次
   useEffect(() => {
@@ -1255,15 +1379,24 @@ const BookView = ({
   }, [form]);
 
   const doSave = useCallback(async (values) => {
+    const saveChapterBaseline = pendingSaveChapterRef.current || currentChapter;
+    pendingSaveChapterRef.current = null;
     // 前置校验：无 id 或无标题或内容未变化时，不触发保存，也不提示错误
     if (!values?.id || !values?.pubTitle) {
       return;
     }
+    const pendingBody = editorMode === 'markdown' ? markdownContent : (values?.pubContent ?? '');
+    const pendingMime = editorMode === 'markdown' ? 'text/markdown' : 'text/html';
+    const chapterMime = saveChapterBaseline?.pubMimeType === 'text/markdown' ? 'text/markdown' : 'text/html';
+    const pendingPlain = workbenchBodyPlain(pendingBody, pendingMime);
+    const chapterPlain = workbenchBodyPlain(saveChapterBaseline?.pubContent, chapterMime);
     const contentUnchanged =
-      (values?.pubContent === currentChapter?.pubContent) && (values?.pubTitle === currentChapter?.pubTitle);
-    const statusChanged = String(values?.pubStatus ?? '') !== String(currentChapter?.pubStatus ?? '');
-    // 纯「申请发布」仅改 pubStatus 时也必须落库（原逻辑会因正文未改而跳过，导致不调 API）
-    if (contentUnchanged && !statusChanged) {
+      pendingPlain === chapterPlain
+      && values?.pubTitle === saveChapterBaseline?.pubTitle;
+    const statusChanged = String(values?.pubStatus ?? '') !== String(saveChapterBaseline?.pubStatus ?? '');
+    const excerptBackfill = !(saveChapterBaseline?.pubExcerpt || '').trim() && !!pendingPlain;
+    // 纯「申请发布」仅改 pubStatus 时也必须落库；摘要仅在有正文时补写
+    if (contentUnchanged && !statusChanged && !excerptBackfill) {
       return;
     }
 
@@ -1291,10 +1424,28 @@ const BookView = ({
         saveValues.pubMimeType = 'text/html'; // 使用pub_mime_type字段标记内容类型
       }
 
-      const res = await handleSave(saveValues, currentChapter);
-      if (!res) {
+      const existingExcerpt = (saveChapterBaseline?.pubExcerpt || '').trim();
+      const excerptFromBody = await buildWorkbenchPlainExcerpt(
+        saveValues.pubContent,
+        saveValues.pubMimeType,
+      );
+      if (excerptFromBody) {
+        if (!existingExcerpt) {
+          saveValues.pubExcerpt = excerptFromBody;
+        }
+      } else if (existingExcerpt) {
+        saveValues.pubExcerpt = '';
+      }
+
+      const outcome = await handleSave(saveValues, saveChapterBaseline);
+      if (outcome === 'failed') {
         setSaveStatus('error');
         setTimeout(() => setSaveStatus('idle'), 3000);
+        return;
+      }
+      if (outcome === 'skipped') {
+        dirtyRef.current = false;
+        setSaveStatus('idle');
         return;
       }
 
@@ -1307,9 +1458,13 @@ const BookView = ({
         setLastMarkdownContent(markdownContent);
       }
 
-      // 保存后锁定编辑器模式
-      setModeLocked(true);
-      setIsNewContent(false);
+      if (isWorkbenchBodyEmpty(saveValues.pubContent, saveValues.pubMimeType)) {
+        setModeLocked(false);
+        setIsNewContent(true);
+      } else {
+        setModeLocked(true);
+        setIsNewContent(false);
+      }
 
       !isSingle ? dispatch({ // 转发可以跳过effects，直接请求reducer
         type: 'bookSpace/updateCurChapter',
@@ -1721,6 +1876,100 @@ const BookView = ({
                   }
                 }}
               />
+              <Button
+                size="large"
+                icon={<UnderlineOutlined />}
+                title="划重点（下划线）"
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  boxShadow: 'none',
+                  padding: '2px 6px',
+                  fontSize: '32px',
+                  fontWeight: 'bold',
+                  width: '36px',
+                  height: '36px',
+                  color: '#222f3e'
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.backgroundColor = '#f5f5f5';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.backgroundColor = 'transparent';
+                }}
+                onClick={() => {
+                  if (editorView) {
+                    const selection = editorView.state.selection;
+                    const selectedText = editorView.state.doc.sliceString(selection.main.from, selection.main.to);
+                    const newText = `<u>${selectedText}</u>`;
+                    editorView.dispatch({
+                      changes: {
+                        from: selection.main.from,
+                        to: selection.main.to,
+                        insert: newText
+                      }
+                    });
+                  }
+                }}
+              />
+              <Popover
+                trigger="click"
+                placement="bottomLeft"
+                title="字体颜色"
+                content={(
+                  <div style={{ width: 200 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                      {MARKDOWN_PRESET_TEXT_COLORS.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          title={c}
+                          aria-label={c}
+                          onClick={() => applyMarkdownTextColor(c)}
+                          style={{
+                            width: 22,
+                            height: 22,
+                            padding: 0,
+                            border: '1px solid #d9d9d9',
+                            borderRadius: 2,
+                            backgroundColor: c,
+                            cursor: 'pointer',
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <input
+                      type="color"
+                      defaultValue="#096dd9"
+                      onChange={(e) => applyMarkdownTextColor(e.target.value)}
+                      style={{ width: '100%', height: 32, padding: 0, border: 'none', cursor: 'pointer' }}
+                    />
+                  </div>
+                )}
+              >
+                <Button
+                  size="large"
+                  icon={<FontColorsOutlined />}
+                  title="字体颜色"
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    boxShadow: 'none',
+                    padding: '2px 6px',
+                    fontSize: '32px',
+                    fontWeight: 'bold',
+                    width: '36px',
+                    height: '36px',
+                    color: '#222f3e',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = '#f5f5f5';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                  }}
+                />
+              </Popover>
             </div>
 
             {/* 链接和图片组 */}
@@ -2413,6 +2662,7 @@ const BookView = ({
           }}
           onEditorChange={(content) => {
             setData(content);
+            applyEmptyContentEditorUi(content, 'text/html');
             wait3s();
           }}
           value={data}
@@ -2426,7 +2676,7 @@ const BookView = ({
       {saveStatusAlert}
       <Form
         layout="vertical"
-        style={{height: '41px'}}
+        style={{ flexShrink: 0 }}
         form={form}
         onFinish={doSave}
         hideRequiredMark

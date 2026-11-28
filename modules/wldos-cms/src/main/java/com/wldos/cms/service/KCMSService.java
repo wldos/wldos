@@ -418,7 +418,7 @@ public class KCMSService extends NonEntityService {
 	}
 
 	/**
-	 * 与商业模块约定的 WSHook 扩展名；Handler 由 wldos-cms-access 注册，无 JAR 时 no-op。
+	 * 模块约定的 WSHook 扩展名；Handler 由 wldos-cms-access 注册，无 JAR 时 no-op。
 	 */
 	public static final String HOOK_AFTER_LOAD_CONTENT = "cms.afterLoadContent";
 

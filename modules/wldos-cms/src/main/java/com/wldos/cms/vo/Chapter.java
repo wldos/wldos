@@ -8,8 +8,12 @@
 
 package com.wldos.cms.vo;
 
+import java.util.List;
+
 import com.wldos.cms.entity.KPubs;
 import io.github.wldos.common.utils.ObjectUtils;
+
+import io.github.wldos.common.vo.SelectOption;
 
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -51,6 +55,9 @@ public class Chapter {
 
 	@ApiModelProperty(value = "是否存在未合并的活跃草稿")
 	private Boolean hasPendingDraft;
+
+	@ApiModelProperty(value = "分类 ID 列表")
+	private List<SelectOption> termTypeIds;
 
 	public Chapter() {
 	}

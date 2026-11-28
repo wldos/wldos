@@ -65,7 +65,7 @@ const DocModel = {
       for (let i = 0, len = doc.length; i < len; i += 1) {
         const b = doc[i];
         let newDoc = { ...b };
-        if (b.id === id) {
+        if (String(b.id) === String(id)) {
           newDoc = {...newDoc, chapter}; // merge chapter
         }
         docs.push(newDoc);

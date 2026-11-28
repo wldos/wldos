@@ -34,6 +34,6 @@ public class ForgetEmailAdmissionParams implements Serializable {
 	@Email(message = "邮箱格式不正确")
 	private String email;
 
-	@ApiModelProperty(value = "二次验证通过凭证（仅商业二次验证启用时必填）")
+	@ApiModelProperty(value = "二次验证通过凭证")
 	private String graphPass;
 }

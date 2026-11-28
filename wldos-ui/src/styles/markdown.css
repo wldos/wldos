@@ -63,6 +63,12 @@
   font-weight: 600;
 }
 
+.markdown-body u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 2px;
+}
+
 .markdown-body dfn {
   font-style: italic;
 }

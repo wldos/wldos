@@ -16,7 +16,7 @@ import com.wldos.gateway.edge.EdgeIpPolicyMatch;
 import org.springframework.stereotype.Component;
 
 /**
- * 网关 edge 扩展点门面；商业能力经 Hook 注册，社区版无 Handler 时为 no-op。
+ * 网关 edge 扩展点门面；能力经 Hook 注册。
  *
  * @author Yuanxi Universe
  * @version 1.0

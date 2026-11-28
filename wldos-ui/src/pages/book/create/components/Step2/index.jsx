@@ -318,7 +318,20 @@ export const formContent = (
                rules={[
                  {
                    required: true,
-                   message: intl.formatMessage({ id: 'book.create.step2.field.category.required', defaultMessage: '请设置分类' })
+                   message: intl.formatMessage({ id: 'book.create.step2.field.category.required', defaultMessage: '请设置分类' }),
+                 },
+                 {
+                   validator: (_, value) => {
+                     if (!value || !value.length) {
+                       return Promise.reject(
+                         new Error(intl.formatMessage({
+                           id: 'book.create.step2.field.category.required',
+                           defaultMessage: '请设置分类',
+                         })),
+                       );
+                     }
+                     return Promise.resolve();
+                   },
                  },
                ]}
     >
@@ -413,7 +426,6 @@ const Step2 = ({data, dispatch, submitting, privacyEnum = [], showVisibilityScop
   const [cropVisible, setCropVisible] = useState(false);
   const [cropSrc, setCropSrc] = useState('');
   const [type, setFileType] = useState(undefined);
-  const [termValue, setTermValue] = useState([]);
   const [tagValue, setTagValue] = useState([]);
   const [treeData, setTreeData] = useState([]);
   const [tagData, setTagData] = useState([]);
@@ -492,6 +504,11 @@ const Step2 = ({data, dispatch, submitting, privacyEnum = [], showVisibilityScop
 
   const onValidateForm = async () => {
     const values = await validateFields();
+
+    if (!values.termTypeIds?.length) {
+      message.error(intl.formatMessage({ id: 'book.create.step2.field.category.required', defaultMessage: '请设置分类' }));
+      return;
+    }
 
     if (!values.pubContent) {
       message.error(intl.formatMessage({ id: 'book.create.step2.message.contentRequired', defaultMessage: '请描述详情！' }));
@@ -613,8 +630,6 @@ const Step2 = ({data, dispatch, submitting, privacyEnum = [], showVisibilityScop
     treeData,
     showSearch: true,
     treeNodeFilterProp: "title",
-    value: termValue,
-    onChange: setTermValue,
     treeCheckable: true,
     treeDefaultExpandAll: true,
     treeLine: true,

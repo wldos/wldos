@@ -73,8 +73,10 @@ const CommentList = ({comments, setReply, replyId, currentUser, handleChange, ha
 );
 
 const Comments = (props) => {
-  const {id, currentUser = {}} = props;
-  const commentEnabled = useCmsCommentEnabled();
+  const { id, currentUser = {}, commentEnabled: commentEnabledProp } = props;
+  const commentEnabledFromHook = useCmsCommentEnabled();
+  const commentEnabled =
+    commentEnabledProp === undefined ? commentEnabledFromHook : commentEnabledProp;
   const [comments, setComments] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [value, setValue] = useState('');

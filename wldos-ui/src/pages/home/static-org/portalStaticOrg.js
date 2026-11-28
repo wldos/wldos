@@ -1,9 +1,3 @@
-/**
- * 开源门户静态首页（home/static-org）扩展配置。
- * schemaType=portalStaticOrg
- * 文档：docs/wldos官网软件产品商业化闭环/wldos.com与wldos.org双站定位与独立运营规划.md
- */
-
 export const PORTAL_STATIC_ORG_SECTION_KEYS = [
   'hero',
   'pillars',

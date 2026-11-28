@@ -4,8 +4,23 @@
  */
 
 import { touchMyShortcut } from '@/services/user';
+import { getAuthority } from '@/utils/authority';
+import wldosStorage from '@/utils/wldostorage';
+import { guest } from '@/utils/utils';
 
 let portalMenuTree = [];
+
+function isLoggedInForShortcut() {
+  const token = wldosStorage.get('accessToken');
+  if (!token || token === guest) {
+    return false;
+  }
+  const authority = getAuthority();
+  if (Array.isArray(authority)) {
+    return authority.length > 0 && !authority.includes('guest');
+  }
+  return !!authority && authority !== 'guest';
+}
 
 const lastTouch = { path: '', t: 0 };
 
@@ -95,6 +110,9 @@ function shouldSkipPath(pathname) {
  * {@code /admin} 下不传门户菜单 id，由服务端按管理菜单解析标题与资源 id。
  */
 export async function tryRecordPortalMenuVisit(pathname) {
+  if (!isLoggedInForShortcut()) {
+    return;
+  }
   if (typeof pathname !== 'string' || shouldSkipPath(pathname)) return;
 
   const now = Date.now();

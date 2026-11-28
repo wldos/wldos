@@ -13,7 +13,7 @@
  */
 import request from './request';
 
-// API基础路径（插件引擎会自动添加 /plugins/{pluginCode} 前缀）
+// 接口使用相对路径，与 utils/request.js 一致
 const API_BASE = '';
 
 // API调用函数 - 直接使用框架的request工具

@@ -24,7 +24,7 @@ export default {
         '^/store/' : '',
       },
     },
-    // 插件类路由 API前缀
+    // 本地独立 dev 时与主站一致的代理项（勿在业务 url 里手写完整对外路径）
     '/plugins/' : {
       target: 'http://localhost:8088/plugins',
       changeOrigin: true,

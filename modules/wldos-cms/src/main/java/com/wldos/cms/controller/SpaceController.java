@@ -110,6 +110,12 @@ public class SpaceController extends NonEntityController<SpaceService> {
 		return vo;
 	}
 
+	@ApiOperation(value = "工作台已有作品类型", notes = "仅返回当前作者已创建过的主作品 pubType，供类型收窄筛选")
+	@GetMapping("space/book/pubTypesInUse")
+	public List<SelectOption> workbenchPubTypesInUse() {
+		return this.service.listWorkbenchPubTypesInUse(this.getUserId(), this.getDomainId());
+	}
+
 	/**
 	 * 在工作台查看作者的作品列表
 	 *
@@ -247,12 +253,13 @@ public class SpaceController extends NonEntityController<SpaceService> {
 		Pub pub = InfoUtil.extractPubInfo(json);
 		if (ObjectUtils.isOutBoundsClearHtml(pub.getPubContent(), this.maxLength))
 			return this.resJson.ok(ResultCode.VALIDATION_ERROR.getCode(), "内容超过一万字");
-		// 检查分类是否归属同一个类型
 		List<SelectOption> typeIds = pub.getTermTypeIds();
-		if (typeIds != null && !typeIds.isEmpty()) {
-			List<Long> termTypeIds = typeIds.stream().map(o -> Long.parseLong(o.getValue())).collect(Collectors.toList());
-			if (!termTypeIds.isEmpty() && !this.kcmsService.isValidTerm(termTypeIds))
-				return this.resJson.ok(ResultCode.VALIDATION_ERROR.getCode(), "使用了不可识别的分类数据");
+		if (typeIds == null || typeIds.isEmpty()) {
+			return this.resJson.ok(ResultCode.VALIDATION_ERROR.getCode(), "请设置分类");
+		}
+		List<Long> termTypeIds = typeIds.stream().map(o -> Long.parseLong(o.getValue())).collect(Collectors.toList());
+		if (termTypeIds.isEmpty() || !this.kcmsService.isValidTerm(termTypeIds)) {
+			return this.resJson.ok(ResultCode.VALIDATION_ERROR.getCode(), "使用了不可识别的分类数据");
 		}
 		// 检查标签
 		List<String> tags = pub.getTagIds();

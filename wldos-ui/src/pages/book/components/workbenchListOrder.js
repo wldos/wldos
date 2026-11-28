@@ -1,3 +1,5 @@
+import { message } from 'antd';
+
 export function canMoveUpInPagedList(index, pageCurrent) {
   if (index < 0) {
     return false;
@@ -38,5 +40,9 @@ export async function persistWorkbenchListReorder({ orderedIds, reorderPage }) {
     return false;
   }
   const res = await reorderPage(orderedIds);
-  return res?.code === 200;
+  if (res?.code === 200) {
+    return true;
+  }
+  message.error(res?.message || '排序保存失败');
+  return false;
 }

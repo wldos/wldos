@@ -59,8 +59,36 @@ export async function querySiteSlogan() {
 }
 
 /** 门户顶栏搜索下拉提示，数据来自系统配置 portal_search_hints */
+let searchHintsResolved = false;
+let searchHintsCache = null;
+let searchHintsInflight = null;
+
+export function resetSearchHintsCache() {
+  searchHintsResolved = false;
+  searchHintsCache = null;
+  searchHintsInflight = null;
+}
+
 export async function querySearchHints() {
-  return request(`${prefix}/user/searchHints`, { method: 'GET' });
+  if (searchHintsResolved && searchHintsCache) {
+    return searchHintsCache;
+  }
+  if (!searchHintsInflight) {
+    searchHintsInflight = request(`${prefix}/user/searchHints`, { method: 'GET' })
+      .then((res) => {
+        searchHintsCache = res;
+        searchHintsResolved = true;
+        return res;
+      })
+      .catch((err) => {
+        searchHintsInflight = null;
+        throw err;
+      })
+      .finally(() => {
+        searchHintsInflight = null;
+      });
+  }
+  return searchHintsInflight;
 }
 
 /** 个人中心页签（仅登录会员；游客无账号返回空数组）；可见性由服务端按角色/资源等裁剪；用户端/管理端差异仅在前端需分端装配 Tab 时有意义 */

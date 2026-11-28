@@ -460,9 +460,7 @@ const SysOptions = () => {
             label={
               <Space>
                 正文图片 srcset 注入
-                <Tooltip title="仅商业版 Agent 生效：开启时在阅读页为内容图片注入 srcset/sizes；关闭后仍生成多尺寸缩略图，但不改写 HTML。值为 true/false。">
                   <InfoCircleOutlined style={{ color: '#999' }} />
-                </Tooltip>
               </Space>
             }
             extra="与系统参数键 wldos_file_pic_srcset_enabled 对应；关闭仅停止 Agent 注入 srcset，上传缩略图照常生成"

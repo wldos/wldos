@@ -13,7 +13,7 @@ import java.util.Map;
 import com.wldos.platform.auth.vo.ClickCaptchaVerifyParams;
 
 /**
- * 找回密码发信前点选人机验证（商业背景图模块实现；未加载时由占位 Bean 关闭能力）。
+ * 找回密码发信前点选人机验证。
  *
  * @author Yuanxi Universe
  * @version 1.0
@@ -33,7 +33,7 @@ public interface ClickCaptchaProvider {
 	String verify(ClickCaptchaVerifyParams params);
 
 	/**
-	 * 找回密码是否在发信前必须经过二次验证（商业背景图点选模块为 true，社区默认 false）。
+	 * 找回密码是否在发信前必须经过二次验证。
 	 */
 	default boolean forgetPasswordRequiresSecondaryVerify() {
 		return false;

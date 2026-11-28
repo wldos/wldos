@@ -120,7 +120,7 @@ public class AuthcodeController extends NonEntityController<AuthCodeService> {
 
 
 
-	@ApiOperation(value = "找回密码流程能力", notes = "secondaryVerify=true 仅在有商业时为 true；否则仅邮箱准入+邮箱验证码")
+	@ApiOperation(value = "找回密码流程能力", notes = "secondaryVerify=true 仅邮箱准入+邮箱验证码")
 	@GetMapping("forgetResetProfile")
 	public Result forgetResetProfile() {
 
@@ -133,7 +133,7 @@ public class AuthcodeController extends NonEntityController<AuthCodeService> {
 	}
 
 
-	@ApiOperation(value = "获取点选安全验证", notes = "仅商业二次验证启用时由前端调用；未启用时请求会失败")
+	@ApiOperation(value = "获取点选安全验证", notes = "仅二次验证启用时由前端调用；未启用时请求会失败")
 	@GetMapping("clickChallenge")
 	public Result clickChallenge(
 

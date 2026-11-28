@@ -345,7 +345,7 @@ public class AuthCodeService extends NonEntityService {
 	}
 
 	/**
-	 * 校验邮箱是否可在本站找回（不发信）。商业二次验证启用时须先提交 graphPass。
+	 * 校验邮箱是否可在本站找回（不发信）。二次验证启用时须先提交 graphPass。
 	 */
 	public Map<String, String> admitForgetEmail(
 			String email,

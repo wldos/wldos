@@ -240,6 +240,13 @@ public interface PubDao extends BaseDao<KPubs, Long> {
 	Long countCanonicalByAuthorParentAndType(@Param("userId") Long userId, @Param("parentId") Long parentId,
 			@Param("pubType") String pubType);
 
+	@Query("SELECT DISTINCT pub_type FROM k_pubs WHERE delete_flag='normal' AND origin_pub_id IS NULL AND parent_id=:parentId AND create_by=:userId ORDER BY pub_type")
+	List<String> listDistinctMainWorkPubTypesByAuthor(@Param("userId") Long userId, @Param("parentId") Long parentId);
+
+	@Query("SELECT DISTINCT pub_type FROM k_pubs WHERE delete_flag='normal' AND origin_pub_id IS NULL AND parent_id=:parentId AND create_by=:userId AND domain_id=:domainId ORDER BY pub_type")
+	List<String> listDistinctMainWorkPubTypesByAuthorAndDomain(@Param("userId") Long userId,
+			@Param("parentId") Long parentId, @Param("domainId") Long domainId);
+
 	/**
 	 * 在指定标签或分类范围内查询相关发布
 	 *

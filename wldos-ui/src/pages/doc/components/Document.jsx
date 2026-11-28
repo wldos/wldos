@@ -35,6 +35,18 @@ const Document = ({
       setArticle(currentChapter);
     }
   }, [currentChapter]);
+
+  useEffect(() => {
+    if (!article?.id) {
+      return;
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.querySelectorAll('.ant-layout-content, .ant-pro-layout-content').forEach((el) => {
+      if (el && typeof el.scrollTop === 'number') {
+        el.scrollTop = 0;
+      }
+    });
+  }, [article?.id]);
   const [activeId, setActiveId] = useState('');
   const [tocCollapsed, setTocCollapsed] = useState(false);
   const [showTocPreview, setShowTocPreview] = useState(false);
@@ -665,7 +677,7 @@ const Document = ({
             <div className={styles.comment}>
               <div className={styles.clearfix}/>
               <h3>在线评论</h3>
-              <Comments id={article.id}/>
+              <Comments id={article.id} commentEnabled={commentEnabled} />
             </div>
           )}
         </Typography>

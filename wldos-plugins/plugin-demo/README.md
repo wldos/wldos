@@ -91,7 +91,7 @@ mainClass: com.wldos.plugin.yourplugin.YourPlugin
 mvn clean package
 ```
 
-构建完成后，会在 `wldos-web/plugins/` 目录下生成 `plugin-demo.zip` 文件。
+构建完成后，在 `pom.xml` 里 assembly 配置的输出目录生成 `plugin-demo.zip`（官方仓默认指向 `wldos-web/plugin-packages`，自有工程请改为你自己的目录）。
 
 ### 6. 安装插件
 
@@ -125,9 +125,9 @@ public class DemoPlugin extends AbstractPlugin implements Handler, Invoker {
 
 ```java
 @RestController
-@RequestMapping("/plugins/demo")
+@RequestMapping("/")
 public class DemoController {
-    // 定义你的 API 端点
+    // 定义你的 API 端点（相对路径，如 /list、/create）
 }
 ```
 
@@ -263,7 +263,7 @@ Rollup 配置文件，用于构建前端 ESM 格式：
 1. **插件编码唯一性**：确保 `plugin.yml` 中的 `code` 在整个系统中唯一
 2. **包名规范**：Java 包名应遵循 `com.wldos.plugin.{plugin-code}` 格式
 3. **路由路径**：前端路由路径应与 `plugin.yml` 中的 `path` 配置一致
-4. **API 路径**：后端 API 路径应遵循 `/plugins/{plugin-code}/...` 格式
+4. **API 路径**：后端与前端均写**相对路径**（与本工程 `DemoController`、`utils/api.js`、`utils/request.js` 一致），写法与普通业务模块相同。
 5. **UI 构建**：UI 构建会在 Maven 打包时自动执行，无需手动构建
 6. **外部依赖**：前端依赖 React、Ant Design 等由主系统提供，无需打包
 
@@ -279,7 +279,8 @@ Rollup 配置文件，用于构建前端 ESM 格式：
 ## 参考资源
 
 - [WLDOS 插件开发文档](../README.md)
-- [Airdrop 插件示例](../airdrop/README.md)
+- [plugin.yml 可运行示例](./plugin.yml)
+- [plugin.yml 字段模板](../plugin-config-template.yml)
 - [Ant Design Pro 文档](https://pro.ant.design/)
 
 ## 许可证

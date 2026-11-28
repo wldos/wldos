@@ -146,12 +146,12 @@ const pluginRequestLocal = (url, params) => {
 
 /**
  * 插件 request 方法
- * 运行时必须使用主应用暴露的 pluginRequest（自动添加 /plugins/{pluginCode} 前缀）
+ * 运行时使用主应用暴露的 pluginRequest（与独立开发时的 request 行为对齐）
  * 开发时使用插件自己的 request 工具
  * 
  * 注意：每个插件的 request.js 都直接导入自己的 PLUGIN_CODE，避免多个插件同时运行时冲突
  * 
- * @param {string} url - API 路径（不需要包含 /plugins/{pluginCode} 前缀）
+ * @param {string} url - API 相对路径
  * @param {object} params - 请求参数
  * @returns {Promise} request 结果
  */
@@ -162,7 +162,7 @@ const request = (url, params) => {
     if (!PLUGIN_CODE) {
       throw new Error('Plugin code is not configured. Please ensure PLUGIN_CODE is set in src/config/plugin.js');
     }
-    // 调用主应用的 pluginRequest，自动添加 /plugins/{pluginCode} 前缀
+    // 调用主应用的 pluginRequest
     return window.pluginRequest(url, params, PLUGIN_CODE);
   }
   

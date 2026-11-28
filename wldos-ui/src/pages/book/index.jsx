@@ -45,7 +45,8 @@ class Book extends Component {
       chapterSearchOpen: false,
       chapterKeyword: '',
       chapterKeywordApplied: '',
-      bookPubTypesApplied: [],
+      /** 空 = 全部类型混排；非空 = 列表 filter 收窄（与 keyword AND） */
+      bookPubTypesNarrow: [],
     };
   }
 
@@ -91,7 +92,8 @@ class Book extends Component {
       if (this.props.book.length === 0) {
         this.queryBooks(dispatch, params, null);
       }
-      if (!this.props.currentBook?.id) {
+      const bookLoaded = String(this.props.currentBook?.id || '') === String(params.bookId || '');
+      if (!bookLoaded) {
         this.queryCurrentBook(dispatch, params, null);
       }
       this.queryCurrentChapter(dispatch, params);
@@ -115,13 +117,13 @@ class Book extends Component {
         const {id: chapterId} = chapter[0];
         // 单体无需二次查询
         if (!isSingle) {
-          if (isPhone) {
-            // 移动端保留在作品路由，但必须拉取章节详情，保证进入编辑区有完整内容
-            this.queryCurrentChapter(dispatch, {bookId, chapterId});
-          } else {
-            history.push({
-              pathname: `/space/book/${bookId}/chapter/${chapterId}`,
-            });
+          this.queryCurrentChapter(dispatch, { bookId, chapterId });
+          if (!isPhone) {
+            const target = `/space/book/${bookId}/chapter/${chapterId}`;
+            const { pathname } = this.props.match || {};
+            if (pathname !== target) {
+              history.replace({ pathname: target });
+            }
           }
         } else {
           if (!chapter || !chapter[0])
@@ -138,7 +140,7 @@ class Book extends Component {
   };
 
   queryBooks = (dispatch, params, callback, pageOverride, keywordOverride) => {
-    const { bookPage, bookKeywordApplied, bookPubTypesApplied } = this.state;
+    const { bookPage, bookKeywordApplied, bookPubTypesNarrow } = this.state;
     const page = pageOverride || bookPage;
     const keyword = keywordOverride !== undefined ? keywordOverride : bookKeywordApplied;
     const payload = {
@@ -150,8 +152,8 @@ class Book extends Component {
     if (keyword) {
       payload.keyword = keyword;
     }
-    if (bookPubTypesApplied?.length) {
-      payload.filter = JSON.stringify({ pubType: bookPubTypesApplied });
+    if (bookPubTypesNarrow?.length) {
+      payload.filter = JSON.stringify({ pubType: bookPubTypesNarrow });
     }
     dispatch({
       type: 'bookSpace/fetchBook',
@@ -183,21 +185,28 @@ class Book extends Component {
   submitBookSearch = (text) => {
     const keyword = (text || '').trim();
     const bookPage = { ...this.state.bookPage, current: 1 };
-    this.setState({ bookKeywordApplied: keyword, bookKeyword: keyword, bookPage }, () => {
+    this.setState({
+      bookKeywordApplied: keyword,
+      bookKeyword: keyword,
+      bookPage,
+    }, () => {
       this.queryBooks(this.props.dispatch, this.props.match?.params, null, bookPage, keyword);
-    });
-  };
-
-  applyBookTypeFilter = (pubTypes) => {
-    const nextTypes = Array.isArray(pubTypes) ? pubTypes : [];
-    const bookPage = { ...this.state.bookPage, current: 1 };
-    this.setState({ bookPubTypesApplied: nextTypes, bookPage }, () => {
-      this.queryBooks(this.props.dispatch, this.props.match?.params, null, bookPage);
     });
   };
 
   setBookSearchOpen = (open) => {
     this.setState({ bookSearchOpen: open });
+  };
+
+  applyBookTypeNarrow = (pubTypes) => {
+    const nextTypes = Array.isArray(pubTypes) ? pubTypes : [];
+    const bookPage = { ...this.state.bookPage, current: 1 };
+    this.setState({
+      bookPubTypesNarrow: nextTypes,
+      bookPage,
+    }, () => {
+      this.queryBooks(this.props.dispatch, this.props.match?.params, null, bookPage);
+    });
   };
 
   submitChapterSearch = (text) => {
@@ -295,7 +304,20 @@ class Book extends Component {
           chapterSearchOpen: false,
         });
       }
-      this.query();
+      const chapterRouteOnly =
+        prevBookParam === nextBookParam
+        && nextBookParam
+        && prevPath === '/space/book/:bookId'
+        && nextPath === '/space/book/:bookId/chapter/:chapterId'
+        && nextChapterParam;
+      if (chapterRouteOnly) {
+        this.queryCurrentChapter(this.props.dispatch, {
+          bookId: nextBookParam,
+          chapterId: nextChapterParam,
+        });
+      } else {
+        this.query();
+      }
     }
 
     // 无章节（单体）作品不展示章节 pane：若仍停留在 chapters 则切回编辑区（避免隐藏 tab 后仍停留在无效 pane）
@@ -365,6 +387,10 @@ class Book extends Component {
   };
 
   addBook = async (bookInfo) => {
+    if (!bookInfo?.termTypeIds?.length) {
+      message.error('请设置分类');
+      return false;
+    }
     const hide = message.loading('正在创建');
 
     try {
@@ -418,7 +444,7 @@ class Book extends Component {
 
     const {
       mode, modalVisible, darkMode, mobilePane, isPhone, assistantSettingsSignal,
-      bookSearchOpen, bookKeyword, bookPubTypesApplied,
+      bookSearchOpen, bookKeyword, bookPubTypesNarrow,
       chapterSearchOpen, chapterKeyword,
     } = this.state;
     let activeMobilePane = mobilePane ?? this.getMobilePane(this.props);
@@ -468,8 +494,8 @@ class Book extends Component {
               }}
             />
             <WorkbenchInlineTypeFilter
-              value={bookPubTypesApplied}
-              onApply={this.applyBookTypeFilter}
+              value={bookPubTypesNarrow}
+              onApply={this.applyBookTypeNarrow}
             />
             <WorkbenchInlineSearch
               open={bookSearchOpen}
@@ -548,62 +574,61 @@ class Book extends Component {
                 bookPage: this.state.bookPage,
                 onBookPageChange: this.onBookPageChange,
                 onReloadBooks: this.reloadBooks,
-                bookPubTypesApplied: this.state.bookPubTypesApplied,
                 bookKeywordApplied: this.state.bookKeywordApplied,
+                bookPubTypesNarrow: this.state.bookPubTypesNarrow,
               }} />
             </div>
           )}
         </div>
         {(!isPhone || activeMobilePane !== 'books') && (
           <div className={`${styles.right} ${isPhone ? styles.mobileRight : ''}`}>
-          {
-              /* 判断是否复合结构，不是则展示一个编辑区 */
-            !currentBook.isSingle ? (
-              <div className={styles.main}>
-                {(!isPhone || activeMobilePane === 'chapters') && (
-                  <div className={`${styles.leftMenu} ${styles.chapter}`}>
-                    <div className={styles.chapterToolbar}>
-                      <Button type="text" style={{ marginLeft: 2 }} onClick={() => this.addChapter(currentBook)}><PlusOutlined/>添加内容</Button>
-                      <WorkbenchInlineSearch
-                        compact
-                        open={chapterSearchOpen}
-                        onOpenChange={(open) => this.setState({ chapterSearchOpen: open })}
-                        value={chapterKeyword}
-                        onChange={(v) => this.setState({ chapterKeyword: v })}
-                        onSubmit={this.submitChapterSearch}
-                        placeholder="搜索章节"
-                      />
-                    </div>
-                    <div className={styles.itemList}>
-                      {hasChapter ? <Chapter {...{
-                        mode: listMode,
-                        match,
-                        history,
-                        onMobileChapterSelected: this.onMobileChapterSelected,
-                        chapterPage: this.state.chapterPage,
-                        onChapterPageChange: this.onChapterPageChange,
-                        onReloadChapters: this.reloadChapters,
-                        chapterKeywordApplied: this.state.chapterKeywordApplied,
-                      }} /> : (
-                        <div className={styles.emptyTips}>暂无章节，请先添加内容</div>
-                      )}
-                    </div>
+            <div className={isSingleBook ? styles.workbenchEditorSingle : styles.main}>
+              {!isSingleBook && (!isPhone || activeMobilePane === 'chapters') ? (
+                <div className={`${styles.leftMenu} ${styles.chapter}`}>
+                  <div className={styles.chapterToolbar}>
+                    <Button type="text" style={{ marginLeft: 2 }} onClick={() => this.addChapter(currentBook)}><PlusOutlined/>添加内容</Button>
+                    <WorkbenchInlineSearch
+                      compact
+                      open={chapterSearchOpen}
+                      onOpenChange={(open) => this.setState({ chapterSearchOpen: open })}
+                      value={chapterKeyword}
+                      onChange={(v) => this.setState({ chapterKeyword: v })}
+                      onSubmit={this.submitChapterSearch}
+                      placeholder="搜索章节"
+                    />
                   </div>
-                )}
-                {(!isPhone || activeMobilePane === 'editor') && (
-                  <div className={styles.right}>
-                    {hasChapter ? <BookView {...{dispatch, currentChapter, assistantSettingsSignal}} />
-                      : <div className={styles.emptyTips}>暂无可编辑章节，请先到“章节”添加内容</div>}
+                  <div className={styles.itemList}>
+                    {hasChapter ? <Chapter {...{
+                      mode: listMode,
+                      match,
+                      history,
+                      onMobileChapterSelected: this.onMobileChapterSelected,
+                      chapterPage: this.state.chapterPage,
+                      onChapterPageChange: this.onChapterPageChange,
+                      onReloadChapters: this.reloadChapters,
+                      chapterKeywordApplied: this.state.chapterKeywordApplied,
+                    }} /> : (
+                      <div className={styles.emptyTips}>暂无章节，请先添加内容</div>
+                    )}
                   </div>
-                )}
-              </div>
-            ) : (
-              (!isPhone || activeMobilePane === 'editor') && (
-                currentBook?.id ? <BookView {...{dispatch, currentChapter, isSingle: true, assistantSettingsSignal}} />
-                  : <div className={styles.emptyTips}>请先在“作品”中选择一个作品</div>
-              )
-            )
-          }
+                </div>
+              ) : null}
+              {(!isPhone || activeMobilePane === 'editor') ? (
+                <div className={styles.right}>
+                  {isSingleBook ? (
+                    currentBook?.id ? (
+                      <BookView {...{ dispatch, currentChapter, isSingle: true, assistantSettingsSignal }} />
+                    ) : (
+                      <div className={styles.emptyTips}>请先在“作品”中选择一个作品</div>
+                    )
+                  ) : hasChapter ? (
+                    <BookView {...{ dispatch, currentChapter, assistantSettingsSignal }} />
+                  ) : (
+                    <div className={styles.emptyTips}>暂无可编辑章节，请先到“章节”添加内容</div>
+                  )}
+                </div>
+              ) : null}
+            </div>
           </div>
         )}
         {modalVisible ? (<EditBookForm

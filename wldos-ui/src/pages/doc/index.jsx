@@ -1,5 +1,5 @@
 import ProLayout from '@ant-design/pro-layout';
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {connect, history, Link, useIntl} from 'umi';
 import {BackTop, Spin} from 'antd';
 import {FolderOutlined, FileTextOutlined} from '@ant-design/icons';
@@ -16,6 +16,9 @@ const isDocEntryPath = (pathname) =>
 const isBookOnlyPathname = (pathname) =>
   /\/doc\/book\/\d+\.html$/.test(pathname) && !/\/chapter\//.test(pathname);
 
+const isChapterPathname = (pathname) =>
+  /\/doc\/book\/\d+\/chapter\/\d+\.html$/.test(pathname);
+
 const chapterPath = (bookId, chapterId) =>
   `/doc/book/${bookId}/chapter/${chapterId}.html`;
 
@@ -26,8 +29,30 @@ const parseBookIdFromPathname = (pathname) => {
   return m ? m[1] : null;
 };
 
+const parseChapterIdFromPathname = (pathname) => {
+  const m = pathname.match(/\/doc\/book\/\d+\/chapter\/(\d+)\.html$/);
+  return m ? m[1] : null;
+};
+
+const scrollDocToTop = () => {
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  const root = document.getElementById('root');
+  if (root) {
+    root.scrollTop = 0;
+  }
+  document.querySelectorAll('.ant-layout-content, .ant-pro-layout-content').forEach((el) => {
+    if (el && typeof el.scrollTop === 'number') {
+      el.scrollTop = 0;
+    }
+  });
+};
+
 const needsRouteResolve = (pathname) =>
   isDocEntryPath(pathname) || isBookOnlyPathname(pathname);
+
+/** 首屏需挡住侧栏：解析入口，或章节页尚无预热完菜单 */
+const needsDocBootLoading = (pathname) =>
+  needsRouteResolve(pathname) || isChapterPathname(pathname);
 
 const dispatchAction = (dispatch, type, payload) =>
   new Promise((resolve) => {
@@ -53,15 +78,51 @@ const Doc = (props) => {
   const [isMobile, setIsMobile] = useState(false);
   const [dataLoaded, setDataLoaded] = useState(false);
   const [redirecting, setRedirecting] = useState(() =>
-    needsRouteResolve(typeof window !== 'undefined' ? window.location.pathname : '/doc'),
+    needsDocBootLoading(typeof window !== 'undefined' ? window.location.pathname : '/doc'),
   );
+
+  /** 为侧栏每个作品预拉章节，否则无 chapter 的书会渲染成叶子（无折叠 icon） */
+  const preloadAllBookChapters = async (rows) => {
+    const list = rows?.length ? rows : menuData;
+    if (!list?.length || !dispatch) {
+      return;
+    }
+    const needLoad = list.filter((doc) => {
+      if (doc?.id == null) {
+        return false;
+      }
+      const idKey = String(doc.id);
+      if (chaptersPreloadedRef.current.has(idKey)) {
+        return false;
+      }
+      return !(Array.isArray(doc.chapter) && doc.chapter.length > 0);
+    });
+    if (!needLoad.length) {
+      return;
+    }
+    needLoad.forEach((doc) => chaptersPreloadedRef.current.add(String(doc.id)));
+    await Promise.all(
+      needLoad.map(
+        (doc) =>
+          new Promise((resolve) => {
+            dispatch({
+              type: 'doc/fetchCurrentDoc',
+              payload: { bookId: doc.id },
+              callback: resolve,
+            });
+          }),
+      ),
+    );
+  };
 
   const queryDoc = (dispatch, callback) => {
     if (dataLoaded) {
-      // 如果已经加载过数据，直接执行回调
-      if (callback) {
-        callback({message: 'ok', data: {rows: menuData}});
-      }
+      // 列表已有时仍可能缺章节（菜单进 /doc 只拉了当前书）
+      preloadAllBookChapters(menuData).then(() => {
+        if (callback) {
+          callback({ message: 'ok', data: { rows: menuData } });
+        }
+      });
       return;
     }
 
@@ -73,24 +134,12 @@ const Doc = (props) => {
         sorter: { displayOrder: 'ascend', id: 'ascend' },
       },
       callback: async (res) => {
-        // 使用 success 判断 API 是否成功
-        if (res?.success && res?.data?.rows?.length > 0) {
-          // 为每个文档加载章节信息，确保菜单能正确显示子级
-          const docPromises = res.data.rows.map(doc => 
-            dispatch({
-              type: 'doc/fetchCurrentDoc',
-              payload: { bookId: doc.id },
-              callback: null
-            })
-          );
-          
-          // 等待所有文档的章节信息加载完成
-          await Promise.all(docPromises);
+        const rows = res?.data?.rows;
+        if ((res?.success || res?.code === 200) && rows?.length > 0) {
+          await preloadAllBookChapters(rows);
           setDataLoaded(true);
-          
-          // 数据加载完成，不需要手动设置展开状态
         }
-        
+
         if (callback) {
           callback(res);
         }
@@ -128,30 +177,35 @@ const Doc = (props) => {
       setRedirecting(true);
     }
     let bookId = targetBookId;
+    let listRows = menuData;
     if (!bookId) {
       const listRes = await dispatchAction(dispatch, 'doc/fetchDoc', {
         current: 1,
         pageSize: 50,
         sorter: { displayOrder: 'ascend', id: 'ascend' },
       });
-      const rows = listRes?.data?.rows ?? [];
-      if (!rows.length) {
+      listRows = listRes?.data?.rows ?? [];
+      if (!listRows.length) {
         setRedirecting(false);
         return;
       }
-      bookId = rows[0].id;
-      setDataLoaded(true);
+      bookId = listRows[0].id;
     } else if (menuData.length === 0) {
-      await dispatchAction(dispatch, 'doc/fetchDoc', {
+      const listRes = await dispatchAction(dispatch, 'doc/fetchDoc', {
         current: 1,
         pageSize: 50,
         sorter: { displayOrder: 'ascend', id: 'ascend' },
       });
-      setDataLoaded(true);
+      listRows = listRes?.data?.rows ?? [];
     }
 
+    // 与章节页刷新路径一致：先预拉全部作品章节，侧栏才能统一出折叠 icon
+    await preloadAllBookChapters(listRows);
+    setDataLoaded(true);
+
+    // 再取当前书（预拉已写入 redux；此处拿最新 chapter 做跳转，避免用未合并的 listRows）
     const bookRes = await dispatchAction(dispatch, 'doc/fetchCurrentDoc', { bookId });
-    if (!bookRes?.success) {
+    if (!(bookRes?.success || bookRes?.code === 200)) {
       setRedirecting(false);
       return;
     }
@@ -173,9 +227,13 @@ const Doc = (props) => {
     setRedirecting(false);
   };
 
-  const loadChapterRoute = (params) => {
-    if (menuData.length === 0) {
-      queryDoc(dispatch, null);
+  const loadChapterRoute = async (params) => {
+    const listCold = menuData.length === 0 || !dataLoaded;
+    if (listCold) {
+      setRedirecting(true);
+      await new Promise((resolve) => {
+        queryDoc(dispatch, resolve);
+      });
     }
     const bookId = params?.bookId;
     if (bookId && (!currentDoc.id || String(currentDoc.id) !== String(bookId))) {
@@ -212,6 +270,8 @@ const Doc = (props) => {
     });
 
   const menuDataRef = useRef([]);
+  const chaptersPreloadedRef = useRef(new Set());
+  const docChapterRouteRef = useRef(null);
 
   useEffect(() => {
     if (dispatch) {
@@ -252,6 +312,21 @@ const Doc = (props) => {
     }
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (!isChapterPathname(location.pathname)) {
+      docChapterRouteRef.current = null;
+      return;
+    }
+    const chapterId = parseChapterIdFromPathname(location.pathname);
+    if (!chapterId || chapterId === docChapterRouteRef.current) {
+      return;
+    }
+    docChapterRouteRef.current = chapterId;
+    requestAnimationFrame(() => {
+      scrollDocToTop();
+    });
+  }, [location.pathname]);
+
   // 移除菜单数据监听，使用非受控方式
 
   useEffect(() => {
@@ -268,24 +343,18 @@ const Doc = (props) => {
       favicon,
       crumbs: tdk?.crumbs || [],
     });
-    document?.getElementById('root').scrollIntoView(true);
+    if (!isChapterPathname(location.pathname)) {
+      scrollDocToTop();
+    }
   }, [tdk, site, location.pathname]);
 
-  // 监听窗口大小变化，判断移动端
   useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
     };
-
-    // 初始化
     handleResize();
-
-    // 监听窗口大小变化
     window.addEventListener('resize', handleResize);
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-    };
+    return () => window.removeEventListener('resize', handleResize);
   }, []);
 
   const handleMenuCollapse = (payload) => {
@@ -293,6 +362,10 @@ const Doc = (props) => {
   };
 
   const {formatMessage} = useIntl();
+
+  const layoutTitle = site?.siteTitle || site?.siteName || '';
+  const docHeaderRight = useMemo(() => <RightContent />, []);
+  const renderDocHeaderRight = useCallback(() => docHeaderRight, [docHeaderRight]);
 
   if (redirecting) {
     return (
@@ -311,7 +384,7 @@ const Doc = (props) => {
       <ProLayout
         className={`${styles.slideNavWldos} ${styles.docLayout}`}
         logo={seo.logo}
-        title={seo.title}
+        title={layoutTitle}
         // formatMessage={formatMessage}
         pageTitleRender = {(titleProps) => {
           return titleProps.title;
@@ -340,6 +413,7 @@ const Doc = (props) => {
         collapsed={collapsed}
         onCollapse={handleMenuCollapse}
         breakpoint="md"
+        // 移动端保留顶栏汉堡（ProLayout 默认）；桌面侧栏模式不画 collapsed 钮
         collapsedButtonRender={isMobile ? undefined : false}
         onMenuHeaderClick={() => history.push('/')}
         menuItemRender={(menuItemProps, defaultDom) => {
@@ -374,14 +448,14 @@ const Doc = (props) => {
           if (!seo.logo) { return ''; }
           return lgo;
         }}
-        rightContentRender={() => <RightContent />}
+        rightContentRender={renderDocHeaderRight}
         postMenuData={(menu) => {
           menuDataRef.current = menu || [];
           return menu || [];
         }}
         siderWidth={300}
       >
-        <Document key={currentChapter.id} {...{currentChapter, dispatch}}/>
+        <Document currentChapter={currentChapter} dispatch={dispatch} />
       </ProLayout>
       <BackTop/>
     </>

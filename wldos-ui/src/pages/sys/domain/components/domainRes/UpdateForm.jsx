@@ -100,7 +100,7 @@ const UpdateForm = (props) => {
             ]}
           >
             <Input
-              placeholder="商业站 home/static；开源站 home/static-org；外链填完整 http(s)://..."
+              placeholder="外链填完整 http(s)://..."
               onChange={(e) => setUrlWatch(e.target.value)}
             />
           </FormItem>

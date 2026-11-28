@@ -13,6 +13,10 @@ export async function queryBook(params) {
     });
 }
 
+export async function fetchWorkbenchPubTypesInUse() {
+  return request(`${prefix}/space/book/pubTypesInUse`, { method: 'GET' });
+}
+
 export async function fetchWorkbenchPolicyLimits(bookId) {
   const params = bookId != null ? { bookId } : {};
   return request(`${prefix}/space/workbench/policy-limits`, { params });

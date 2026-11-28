@@ -56,7 +56,7 @@ public class EdgeAccessDeniedAggregator {
 	@Autowired(required = false)
 	private ISystemLogger systemLogger;
 
-	/** 分类 Hook 桥接；社区版无商业分类 Handler 时为 no-op，ctx.actorKind 保持空。 */
+	/** 分类 Hook 桥接；分类 Handler 时为 no-op，ctx.actorKind 保持空。 */
 	@Autowired(required = false)
 	private EdgeGatewayHookBridge edgeHookBridge;
 

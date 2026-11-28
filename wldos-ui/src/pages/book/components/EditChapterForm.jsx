@@ -47,12 +47,14 @@ const UpdateForm = (props) => {
   const [cropVisible, setCropVisible] = useState(false);
   const [cropSrc, setCropSrc] = useState('');
   const [type, setFileType] = useState(undefined);
-  const [termValue, setTermValue] = useState([]);
   const [tagValue, setTagValue] = useState([]);
 
   useEffect(() => {
-    const { cover, ossUrl } = values;
+    const { cover, ossUrl, termTypeIds } = values;
     setCoverUrl(`${ossUrl}${cover}`);
+    if (termTypeIds?.length) {
+      form.setFieldsValue({ termTypeIds });
+    }
   }, []);
 
   if (!values) {
@@ -131,11 +133,15 @@ const UpdateForm = (props) => {
       message.error("请上传封面！");
       return;
     }
-    if (policyRef.current?.save) {
+    if (values?.id && policyRef.current?.save) {
       const policyOk = await policyRef.current.save();
       if (policyOk === false) {
         return;
       }
+    }
+    if (!formValues.termTypeIds?.length) {
+      message.error('请设置分类');
+      return;
     }
     updateChapter({...values, ...formValues});
   };
@@ -143,8 +149,6 @@ const UpdateForm = (props) => {
   const typeProps = {
     showSearch: true,
     treeData: categories?? [],
-    value: termValue,
-    onChange: setTermValue,
     treeCheckable: true,
     treeDefaultExpandAll: true,
     treeLine: true,
