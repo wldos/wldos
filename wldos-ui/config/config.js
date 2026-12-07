@@ -12,7 +12,6 @@ import defaultSettings from './defaultSettings';
 import proxy from './proxy';
 import routes from './routes';
 import path from 'path';
-import { applyFlavorExtensionAliases } from './flavorAliases';
 
 const {REACT_APP_ENV} = process.env;
 
@@ -72,8 +71,6 @@ export default defineConfig({
   },
   // 配置 webpack
   chainWebpack(config, { env }) {
-    applyFlavorExtensionAliases(config, { uiRoot: path.resolve(__dirname, '..') });
-
     // ========== 插件配置 ==========
     // 允许动态导入（插件路径是运行时才过来的，webpack 无法在构建时打包）
     config.module
