@@ -534,12 +534,32 @@ public class PubService extends EntityService<PubDao, KPubs, Long> implements Pu
 					+ CmsKpubsDiscoverySql.SCOPE_UNLISTED + "', '"
 					+ CmsKpubsDiscoverySql.SCOPE_INTERNAL_ONLY + "')) ";
 		}
-		String sql = "select s.id, s.pub_title, s.pub_type from k_pubs s where s.delete_flag = 'normal' and s.origin_pub_id is null and s.pub_status in ('publish', 'inherit') "
+		String chapterParentVisibilityClause = buildChapterParentVisibilityClause(includeInternal);
+		String sql = "select s.id, s.pub_title as pubTitle, s.pub_type as pubType, s.parent_id as parentId, "
+				+ "(select p.pub_type from k_pubs p where p.id = s.parent_id and p.delete_flag = 'normal' limit 1) as parentPubType "
+				+ "from k_pubs s where s.delete_flag = 'normal' and s.origin_pub_id is null and s.pub_status in ('publish', 'inherit') "
 				+ visibilityClause
+				+ chapterParentVisibilityClause
 				+ "and (instr(s.pub_title, ?)>0 or instr(s.pub_content, ?) >0) and domain_id=?";
 
 		return this.commonOperate.execQueryForPageNoOrder(SPub.class, sql, pageQuery.getCurrent(), pageQuery.getPageSize(),
 				keywords, keywords, domainId);
+	}
+
+	private static String buildChapterParentVisibilityClause(boolean includeInternal) {
+		String chapterType = PubTypeEnum.CHAPTER.getName();
+		String listed = CmsKpubsDiscoverySql.SCOPE_PUBLIC_LISTED;
+		String unlisted = CmsKpubsDiscoverySql.SCOPE_UNLISTED;
+		String internal = CmsKpubsDiscoverySql.SCOPE_INTERNAL_ONLY;
+		String parentScope = "COALESCE(NULLIF(TRIM(p.visibility_scope), ''), '" + listed + "')";
+		if (includeInternal) {
+			return " and (s.pub_type <> '" + chapterType + "' or s.parent_id is null or not exists (select 1 from k_pubs p "
+					+ "where p.id = s.parent_id and p.delete_flag = 'normal' and " + parentScope + " = '" + unlisted
+					+ "')) ";
+		}
+		return " and (s.pub_type <> '" + chapterType + "' or s.parent_id is null or not exists (select 1 from k_pubs p "
+				+ "where p.id = s.parent_id and p.delete_flag = 'normal' and " + parentScope + " in ('" + unlisted
+				+ "', '" + internal + "'))) ";
 	}
 
 	/**
@@ -1205,6 +1225,30 @@ public class PubService extends EntityService<PubDao, KPubs, Long> implements Pu
 		if (PubStatusEnum.PUBLISH.getValue().equals(pub.getPubStatus())
 				|| PubStatusEnum.INHERIT.getValue().equals(pub.getPubStatus())) {
 			syncSearchIndex(id);
+		}
+		if (PubTypeEnum.isMainType(pub.getPubType())) {
+			resyncSearchIndexForChapters(id);
+		}
+	}
+
+	private void resyncSearchIndexForChapters(Long parentId) {
+		CmsSearchIndexSyncService sync = cmsSearchIndexSyncService.getIfAvailable();
+		if (sync == null || parentId == null) {
+			return;
+		}
+		List<Long> chapterIds = this.entityRepo.listSearchIndexableChapterIdsByParent(parentId);
+		if (chapterIds == null || chapterIds.isEmpty()) {
+			return;
+		}
+		for (int i = 0; i < chapterIds.size(); i++) {
+			Long chapterId = chapterIds.get(i);
+			if (chapterId == null) {
+				continue;
+			}
+			KPubs chapter = this.findById(chapterId);
+			if (chapter != null) {
+				sync.syncCanonical(chapter);
+			}
 		}
 	}
 

@@ -48,7 +48,7 @@ const loadCodeMirror = async () => {
     { oneDark },
     { syntaxHighlighting, HighlightStyle },
     { tags },
-    { defaultKeymap, history, historyKeymap, indentWithTab },
+    { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo, undoDepth, redoDepth },
   ] = await Promise.all([
     import('@codemirror/view'),
     import('@codemirror/state'),
@@ -71,6 +71,10 @@ const loadCodeMirror = async () => {
     history,
     historyKeymap,
     indentWithTab,
+    undo,
+    redo,
+    undoDepth,
+    redoDepth,
   };
   return CodeMirrorModules;
 };
@@ -362,6 +366,11 @@ const BookView = ({
   const [historyIndex, setHistoryIndex] = useState(-1); // 当前历史索引
   const [isDarkTheme, setIsDarkTheme] = useState(false); // 主题状态：true为深色，false为浅色
   const [editorView, setEditorView] = useState(null); // CodeMirror编辑器实例
+  const editorViewRef = useRef(null);
+  const handleMarkdownChangeRef = useRef(() => {});
+  const loadedChapterIdRef = useRef(null);
+  const setCmHistoryCapsRef = useRef(() => {});
+  const [cmHistoryCaps, setCmHistoryCaps] = useState({ canUndo: false, canRedo: false });
   const [isFullscreen, setIsFullscreen] = useState(false); // 全屏状态
   const [progressModalOpen, setProgressModalOpen] = useState(false);
   const [progressLoading, setProgressLoading] = useState(false);
@@ -450,10 +459,30 @@ const BookView = ({
     }
   }, [isFullscreen]);
 
+  const syncMarkdownEditorDoc = useCallback((value) => {
+    const view = editorViewRef.current;
+    if (!view || value == null) {
+      return;
+    }
+    const currentValue = view.state.doc.toString();
+    if (currentValue === value) {
+      return;
+    }
+    view.dispatch({
+      changes: {
+        from: 0,
+        to: view.state.doc.length,
+        insert: value,
+      },
+    });
+  }, []);
+
   // 创建CodeMirror编辑器（懒加载）
   const createCodeMirrorEditor = useCallback(async (container, initialValue) => {
-    if (editorView) {
-      editorView.destroy();
+    const existingView = editorViewRef.current;
+    if (existingView) {
+      existingView.destroy();
+      editorViewRef.current = null;
     }
 
     // 懒加载 CodeMirror 模块
@@ -470,12 +499,16 @@ const BookView = ({
       history,
       historyKeymap,
       indentWithTab,
+      undo,
+      redo,
+      undoDepth,
+      redoDepth,
     } = await loadCodeMirror();
     const { lightHighlightStyle, darkHighlightStyle } = createHighlightStyles(HighlightStyle, tags);
 
     const extensions = [
       history(),
-      keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+      keymap.of([...historyKeymap, ...defaultKeymap, indentWithTab]),
       markdown(),
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({
@@ -555,8 +588,12 @@ const BookView = ({
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
           const newValue = update.state.doc.toString();
-          handleMarkdownChange(newValue);
+          handleMarkdownChangeRef.current(newValue);
         }
+        setCmHistoryCapsRef.current({
+          canUndo: undoDepth(update.state) > 0,
+          canRedo: redoDepth(update.state) > 0,
+        });
       })
     ];
 
@@ -627,9 +664,14 @@ const BookView = ({
       parent: container
     });
 
+    editorViewRef.current = view;
     setEditorView(view);
+    setCmHistoryCapsRef.current({
+      canUndo: undoDepth(view.state) > 0,
+      canRedo: redoDepth(view.state) > 0,
+    });
     return view;
-  }, [isDarkTheme, handleMarkdownChange]);
+  }, [isDarkTheme]);
 
   // CodeMirror 加载状态
   const [codemirrorLoading, setCodemirrorLoading] = useState(false);
@@ -654,18 +696,6 @@ const BookView = ({
             setCodemirrorLoading(false);
             message.error('Markdown 编辑器加载失败，请刷新页面重试');
           });
-        } else if (editorView) {
-          // 更新现有编辑器的内容
-          const currentValue = editorView.state.doc.toString();
-          if (currentValue !== markdownContent) {
-            editorView.dispatch({
-              changes: {
-                from: 0,
-                to: editorView.state.doc.length,
-                insert: markdownContent
-              }
-            });
-          }
         }
       }, 100);
 
@@ -677,6 +707,17 @@ const BookView = ({
     }
   }, [editorMode, markdownContent, createCodeMirrorEditor, editorView]);
 
+  // 切章或外部载入内容时同步到 CodeMirror（勿在每次按键后用全文 replace，易触发 view tile 损坏）
+  useEffect(() => {
+    if (editorMode !== 'markdown' || !editorView || !currentChapter?.id) {
+      return;
+    }
+    if (loadedChapterIdRef.current !== currentChapter.id) {
+      loadedChapterIdRef.current = currentChapter.id;
+      syncMarkdownEditorDoc(currentChapter.pubContent || '');
+    }
+  }, [currentChapter?.id, currentChapter?.pubContent, editorMode, editorView, syncMarkdownEditorDoc]);
+
   // 主题切换时重新创建编辑器
   useEffect(() => {
     if (editorMode === 'markdown' && editorView) {
@@ -685,6 +726,7 @@ const BookView = ({
         const currentValue = editorView.state.doc.toString();
         // 先销毁旧编辑器
         editorView.destroy();
+        editorViewRef.current = null;
         setEditorView(null);
         // 延迟创建新编辑器，避免冲突
         setTimeout(() => {
@@ -699,8 +741,9 @@ const BookView = ({
   // 清理编辑器
   useEffect(() => {
     return () => {
-      if (editorView) {
-        editorView.destroy();
+      if (editorViewRef.current) {
+        editorViewRef.current.destroy();
+        editorViewRef.current = null;
       }
     };
   }, [editorView]);
@@ -883,6 +926,14 @@ const BookView = ({
     wait3s();
   }, [applyEmptyContentEditorUi, form, lastMarkdownContent, markdownHistory, historyIndex, wait3s]);
 
+  useEffect(() => {
+    handleMarkdownChangeRef.current = handleMarkdownChange;
+  }, [handleMarkdownChange]);
+
+  useEffect(() => {
+    setCmHistoryCapsRef.current = setCmHistoryCaps;
+  }, []);
+
   const applyMarkdownTextColor = useCallback((color) => {
     if (!editorView) {
       return;
@@ -930,23 +981,38 @@ const BookView = ({
 
   // 撤销操作
   const handleUndo = useCallback(() => {
+    const view = editorViewRef.current;
+    const mods = CodeMirrorModules;
+    if (view && mods?.undo) {
+      mods.undo(view);
+      return;
+    }
     if (historyIndex > 0) {
       const newIndex = historyIndex - 1;
+      const value = markdownHistory[newIndex];
       setHistoryIndex(newIndex);
-      setMarkdownContent(markdownHistory[newIndex]);
-      form.setFieldsValue({pubContent: markdownHistory[newIndex]});
+      setMarkdownContent(value);
+      form.setFieldsValue({ pubContent: value });
+      syncMarkdownEditorDoc(value);
     }
-  }, [historyIndex, markdownHistory, form]);
+  }, [historyIndex, markdownHistory, form, syncMarkdownEditorDoc]);
 
-  // 重做操作
   const handleRedo = useCallback(() => {
+    const view = editorViewRef.current;
+    const mods = CodeMirrorModules;
+    if (view && mods?.redo) {
+      mods.redo(view);
+      return;
+    }
     if (historyIndex < markdownHistory.length - 1) {
       const newIndex = historyIndex + 1;
+      const value = markdownHistory[newIndex];
       setHistoryIndex(newIndex);
-      setMarkdownContent(markdownHistory[newIndex]);
-      form.setFieldsValue({pubContent: markdownHistory[newIndex]});
+      setMarkdownContent(value);
+      form.setFieldsValue({ pubContent: value });
+      syncMarkdownEditorDoc(value);
     }
-  }, [historyIndex, markdownHistory, form]);
+  }, [historyIndex, markdownHistory, form, syncMarkdownEditorDoc]);
 
   // 预览功能（懒加载 Markdown 和语法高亮库）
   const handlePreview = useCallback(async () => {
@@ -1797,12 +1863,72 @@ const BookView = ({
             overflowY: 'hidden',
             WebkitOverflowScrolling: 'touch'
           }}>
+            {/* 撤销 / 重做（置前，避免横向滚动时看不到） */}
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0',
+              padding: '8px 4px',
+              flexShrink: 0,
+            }}>
+              <Button
+                size="large"
+                icon={<UndoOutlined />}
+                title="撤销 (Ctrl+Z)"
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  boxShadow: 'none',
+                  padding: '2px 6px',
+                  fontSize: '32px',
+                  fontWeight: 'bold',
+                  width: '36px',
+                  height: '36px',
+                  color: '#222f3e'
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.backgroundColor = '#f5f5f5';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.backgroundColor = 'transparent';
+                }}
+                onClick={handleUndo}
+                disabled={editorView ? !cmHistoryCaps.canUndo : historyIndex <= 0}
+              />
+              <Button
+                size="large"
+                icon={<RedoOutlined />}
+                title="重做 (Ctrl+Y / Ctrl+Shift+Z)"
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  boxShadow: 'none',
+                  padding: '2px 6px',
+                  fontSize: '32px',
+                  fontWeight: 'bold',
+                  width: '36px',
+                  height: '36px',
+                  color: '#222f3e'
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.backgroundColor = '#f5f5f5';
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.backgroundColor = 'transparent';
+                }}
+                onClick={handleRedo}
+                disabled={editorView ? !cmHistoryCaps.canRedo : historyIndex >= markdownHistory.length - 1}
+              />
+            </div>
+
             {/* 格式化组 - 粗体和斜体 */}
             <div style={{
               display: 'flex',
               alignItems: 'center',
               gap: '0',
-              padding: '8px 4px'
+              padding: '8px 4px',
+              borderLeft: '1px solid #d9d9d9',
+              flexShrink: 0,
             }}>
               <Button
                 size="large"
@@ -2227,64 +2353,6 @@ const BookView = ({
                     handleMarkdownChange(newContent);
                   }
                 }}
-              />
-            </div>
-
-            {/* 操作组 */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0',
-              padding: '8px 4px',
-              borderLeft: '1px solid #d9d9d9'
-            }}>
-              <Button
-                size="large"
-                icon={<UndoOutlined />}
-                title="撤销"
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  boxShadow: 'none',
-                  padding: '2px 6px',
-                  fontSize: '32px',
-                  fontWeight: 'bold',
-                  width: '36px',
-                  height: '36px',
-                  color: '#222f3e'
-                }}
-                onMouseEnter={(e) => {
-                  e.target.style.backgroundColor = '#f5f5f5';
-                }}
-                onMouseLeave={(e) => {
-                  e.target.style.backgroundColor = 'transparent';
-                }}
-                onClick={handleUndo}
-                disabled={historyIndex <= 0}
-              />
-              <Button
-                size="large"
-                icon={<RedoOutlined />}
-                title="重做"
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  boxShadow: 'none',
-                  padding: '2px 6px',
-                  fontSize: '32px',
-                  fontWeight: 'bold',
-                  width: '36px',
-                  height: '36px',
-                  color: '#222f3e'
-                }}
-                onMouseEnter={(e) => {
-                  e.target.style.backgroundColor = '#f5f5f5';
-                }}
-                onMouseLeave={(e) => {
-                  e.target.style.backgroundColor = 'transparent';
-                }}
-                onClick={handleRedo}
-                disabled={historyIndex >= markdownHistory.length - 1}
               />
             </div>
 

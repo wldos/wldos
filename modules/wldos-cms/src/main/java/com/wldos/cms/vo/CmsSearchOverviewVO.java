@@ -35,6 +35,15 @@ public class CmsSearchOverviewVO {
 	@ApiModelProperty("混合检索 RRF 是否启用")
 	private boolean hybridRrfEnabled;
 
+	@ApiModelProperty("门户公开检索是否仅 SQL 关键词（wldos.search.portal.keyword-only）")
+	private boolean portalKeywordOnly;
+
+	@ApiModelProperty("门户第 1 页是否在关键词后追加向量补充")
+	private boolean portalSemanticSupplementEnabled;
+
+	@ApiModelProperty("门户语义补充条数上限")
+	private int portalSemanticSupplementSize;
+
 	public String getFulltextProvider() {
 		return fulltextProvider;
 	}
@@ -73,5 +82,29 @@ public class CmsSearchOverviewVO {
 
 	public void setHybridRrfEnabled(boolean hybridRrfEnabled) {
 		this.hybridRrfEnabled = hybridRrfEnabled;
+	}
+
+	public boolean isPortalKeywordOnly() {
+		return portalKeywordOnly;
+	}
+
+	public void setPortalKeywordOnly(boolean portalKeywordOnly) {
+		this.portalKeywordOnly = portalKeywordOnly;
+	}
+
+	public boolean isPortalSemanticSupplementEnabled() {
+		return portalSemanticSupplementEnabled;
+	}
+
+	public void setPortalSemanticSupplementEnabled(boolean portalSemanticSupplementEnabled) {
+		this.portalSemanticSupplementEnabled = portalSemanticSupplementEnabled;
+	}
+
+	public int getPortalSemanticSupplementSize() {
+		return portalSemanticSupplementSize;
+	}
+
+	public void setPortalSemanticSupplementSize(int portalSemanticSupplementSize) {
+		this.portalSemanticSupplementSize = portalSemanticSupplementSize;
 	}
 }

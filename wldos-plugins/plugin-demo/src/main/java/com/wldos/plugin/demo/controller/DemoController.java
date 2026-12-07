@@ -107,7 +107,7 @@ public class DemoController {
         health.put("status", "UP");
         health.put("timestamp", System.currentTimeMillis());
         health.put("version", "1.0.0");
-        health.put("service", "plugin-demo");
+        health.put("service", "demo");
         return ResponseEntity.ok(health);
     }
 }

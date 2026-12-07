@@ -4,13 +4,7 @@ import { PageContainer } from '@ant-design/pro-layout';
 import { Link, connect } from 'umi';
 import { Space, Switch, Typography } from 'antd';
 import { search } from '@/pages/search/service';
-
-const getUrl = ({ pubType, id }) => {
-  if (pubType === 'info') return `/info-${id}.html`;
-  if (pubType === 'book') return `/content-${id}.html`;
-  if (pubType === 'doc') return `/doc/book/${id}.html`;
-  return `/archives-${id}.html`;
-};
+import { typeUrl } from '@/utils/utils';
 
 const readStoredWd = () => {
   try {
@@ -40,6 +34,7 @@ const Search = (props) => {
   const loggedIn = Boolean(currentUser?.id);
   const [searchWd, setSearchWd] = useState(() => navWd || readStoredWd());
   const [includeInternal, setIncludeInternal] = useState(() => readStoredInternal());
+  const [semanticRows, setSemanticRows] = useState([]);
 
   useEffect(() => {
     if (navWd) {
@@ -59,10 +54,9 @@ const Search = (props) => {
 
   const listParams = useMemo(
     () => ({
-      wd: searchWd,
       scope: loggedIn && includeInternal ? 'internal' : 'public',
     }),
-    [searchWd, includeInternal, loggedIn],
+    [includeInternal, loggedIn],
   );
 
   return (
@@ -89,9 +83,10 @@ const Search = (props) => {
         headerTitle="查询结果"
         loading={loading}
         params={listParams}
+        manualRequest={false}
         form={{ initialValues: { wd: searchWd } }}
         request={async (params, sorter, filter) => {
-          const wc = String(params?.wd ?? '').trim();
+          const wc = String(params?.wd ?? params?.keyword ?? '').trim();
           if (wc) {
             sessionStorage.setItem(
               'wo_search',
@@ -109,20 +104,24 @@ const Search = (props) => {
             sorter,
             filter,
           });
+          const rows = res?.data?.rows || [];
+          const keywords = rows.filter((row) => row?.matchChannel !== 'VECTOR');
+          const semantic = rows.filter((row) => row?.matchChannel === 'VECTOR');
+          setSemanticRows(semantic);
           return {
             total: res?.data?.total || 0,
-            data: res?.data?.rows || [],
+            data: keywords,
             success: true,
           };
         }}
-        pagination={{ pageSize: 15 }}
+        pagination={{ pageSize: 15, showSizeChanger: true, pageSizeOptions: ['10', '15', '20', '30'] }}
         metas={{
           title: {
             dataIndex: 'pubTitle',
             title: '标题',
             search: false,
             render: (dom, entity) => (
-              <Link to={getUrl(entity)} target="_blank" rel="noopener noreferrer">
+              <Link to={typeUrl(entity)} target="_blank" rel="noopener noreferrer">
                 {dom}
               </Link>
             ),
@@ -133,6 +132,25 @@ const Search = (props) => {
           },
         }}
       />
+      {semanticRows.length > 0 ? (
+        <div style={{ marginTop: 24 }}>
+          <Typography.Title level={5} type="secondary">
+            语义补充
+          </Typography.Title>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            {semanticRows.map((item) => (
+              <li key={`semantic-${item.id}`} style={{ padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
+                <Typography.Text type="secondary" style={{ marginRight: 8 }}>
+                  语义相关
+                </Typography.Text>
+                <Link to={typeUrl(item)} target="_blank" rel="noopener noreferrer">
+                  {item.pubTitle}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </PageContainer>
   );
 };

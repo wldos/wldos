@@ -7,9 +7,12 @@
  */
 package com.wldos.cms.search;
 
+import com.wldos.cms.dao.PubDao;
 import com.wldos.cms.entity.KPubs;
 import com.wldos.cms.enums.PubStatusEnum;
 import com.wldos.cms.query.CmsKpubsDiscoverySql;
+import com.wldos.cms.query.CmsPubEffectiveVisibility;
+import com.wldos.platform.core.enums.PubTypeEnum;
 
 import io.github.wldos.common.enums.DeleteFlagEnum;
 
@@ -29,7 +32,11 @@ import io.github.wldos.search.autoconfigure.SearchProperties;
 import io.github.wldos.search.support.EmbedInputDigest;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.beans.factory.ObjectProvider;
 
@@ -49,16 +56,18 @@ public class CmsSearchIndexSyncService {
 	private final ObjectProvider<AiEmbeddingExecutor> embeddingExecutors;
 	private final ObjectProvider<SearchProperties> searchProperties;
 	private final ObjectProvider<AiProperties> aiProperties;
+	private final PubDao pubDao;
 
 	public CmsSearchIndexSyncService(TextSearchIndexRegistry textSearchIndexRegistry,
 			ObjectProvider<VectorStoreRegistry> vectorStoreRegistries,
 			ObjectProvider<AiEmbeddingExecutor> embeddingExecutors,
-			ObjectProvider<SearchProperties> searchProperties, ObjectProvider<AiProperties> aiProperties) {
+			ObjectProvider<SearchProperties> searchProperties, ObjectProvider<AiProperties> aiProperties, PubDao pubDao) {
 		this.textSearchIndexRegistry = textSearchIndexRegistry;
 		this.vectorStoreRegistries = vectorStoreRegistries;
 		this.embeddingExecutors = embeddingExecutors;
 		this.searchProperties = searchProperties;
 		this.aiProperties = aiProperties;
+		this.pubDao = pubDao;
 	}
 
 	public void syncCanonical(KPubs pub) {
@@ -70,26 +79,24 @@ public class CmsSearchIndexSyncService {
 			remove(chunkId);
 			return;
 		}
-		String visibility = normalizeVisibility(pub.getVisibilityScope());
+		KPubs parent = loadParentForSubContent(pub);
+		String visibility = CmsPubEffectiveVisibility.normalizedScope(pub, parent);
 		if (CmsKpubsDiscoverySql.SCOPE_UNLISTED.equals(visibility)) {
 			remove(chunkId);
 			return;
 		}
 		String title = pub.getPubTitle() == null ? "" : pub.getPubTitle();
 		String body = pub.getPubContent() == null ? "" : pub.getPubContent();
-		TextIndexDocument document = new TextIndexDocument();
-		document.setChunkId(chunkId);
-		document.setTitle(title);
-		document.setBody(body);
+		TextIndexDocument document = toTextDocument(pub);
 		if (CmsKpubsDiscoverySql.SCOPE_INTERNAL_ONLY.equals(visibility)) {
 			removeFromNamespace(CmsSearchNamespaces.CMS_PUBLIC, chunkId);
 			indexNamespace(CmsSearchNamespaces.CMS_INTERNAL, document);
-			upsertVector(CmsSearchNamespaces.CMS_INTERNAL, chunkId, title, body);
+			upsertVector(CmsSearchNamespaces.CMS_INTERNAL, chunkId, title, body, pub.getDomainId(), pub.getComId());
 		}
 		else {
 			removeFromNamespace(CmsSearchNamespaces.CMS_INTERNAL, chunkId);
 			indexNamespace(CmsSearchNamespaces.CMS_PUBLIC, document);
-			upsertVector(CmsSearchNamespaces.CMS_PUBLIC, chunkId, title, body);
+			upsertVector(CmsSearchNamespaces.CMS_PUBLIC, chunkId, title, body, pub.getDomainId(), pub.getComId());
 		}
 	}
 
@@ -101,13 +108,15 @@ public class CmsSearchIndexSyncService {
 	public int[] rebuildFullTextIndex(List<KPubs> canonicals) {
 		List<TextIndexDocument> publicDocs = new ArrayList<TextIndexDocument>();
 		List<TextIndexDocument> internalDocs = new ArrayList<TextIndexDocument>();
+		Map<Long, KPubs> parentById = indexParentsBySubContent(canonicals);
 		if (canonicals != null) {
 			for (int i = 0; i < canonicals.size(); i++) {
 				KPubs pub = canonicals.get(i);
 				if (!isIndexableCanonical(pub)) {
 					continue;
 				}
-				String visibility = normalizeVisibility(pub.getVisibilityScope());
+				KPubs parent = pub.getParentId() == null ? null : parentById.get(pub.getParentId());
+				String visibility = CmsPubEffectiveVisibility.normalizedScope(pub, parent);
 				if (CmsKpubsDiscoverySql.SCOPE_UNLISTED.equals(visibility)) {
 					continue;
 				}
@@ -136,7 +145,8 @@ public class CmsSearchIndexSyncService {
 			removeVectorFromNamespace(CmsSearchNamespaces.CMS_INTERNAL, chunkId);
 			return;
 		}
-		String visibility = normalizeVisibility(pub.getVisibilityScope());
+		KPubs parent = loadParentForSubContent(pub);
+		String visibility = CmsPubEffectiveVisibility.normalizedScope(pub, parent);
 		if (CmsKpubsDiscoverySql.SCOPE_UNLISTED.equals(visibility)) {
 			removeVectorFromNamespace(CmsSearchNamespaces.CMS_PUBLIC, chunkId);
 			removeVectorFromNamespace(CmsSearchNamespaces.CMS_INTERNAL, chunkId);
@@ -146,11 +156,11 @@ public class CmsSearchIndexSyncService {
 		String body = pub.getPubContent() == null ? "" : pub.getPubContent();
 		if (CmsKpubsDiscoverySql.SCOPE_INTERNAL_ONLY.equals(visibility)) {
 			removeVectorFromNamespace(CmsSearchNamespaces.CMS_PUBLIC, chunkId);
-			upsertVector(CmsSearchNamespaces.CMS_INTERNAL, chunkId, title, body);
+			upsertVector(CmsSearchNamespaces.CMS_INTERNAL, chunkId, title, body, pub.getDomainId(), pub.getComId());
 		}
 		else {
 			removeVectorFromNamespace(CmsSearchNamespaces.CMS_INTERNAL, chunkId);
-			upsertVector(CmsSearchNamespaces.CMS_PUBLIC, chunkId, title, body);
+			upsertVector(CmsSearchNamespaces.CMS_PUBLIC, chunkId, title, body, pub.getDomainId(), pub.getComId());
 		}
 	}
 
@@ -170,6 +180,8 @@ public class CmsSearchIndexSyncService {
 		document.setChunkId(String.valueOf(pub.getId()));
 		document.setTitle(pub.getPubTitle() == null ? "" : pub.getPubTitle());
 		document.setBody(pub.getPubContent() == null ? "" : pub.getPubContent());
+		document.setDomainId(pub.getDomainId());
+		document.setComId(pub.getComId());
 		return document;
 	}
 
@@ -214,7 +226,8 @@ public class CmsSearchIndexSyncService {
 		vectorRegistry.resolve(scope).delete(chunkId);
 	}
 
-	private void upsertVector(String namespace, String chunkId, String title, String body) {
+	private void upsertVector(String namespace, String chunkId, String title, String body, Long domainId,
+			Long comId) {
 		SearchProperties properties = searchProperties.getIfAvailable();
 		AiProperties ai = aiProperties == null ? null : aiProperties.getIfAvailable();
 		if (properties == null || !properties.getVector().isEnabled()) {
@@ -249,6 +262,8 @@ public class CmsSearchIndexSyncService {
 		doc.setSnippet(truncate(stripTags(body), 512));
 		doc.setContentDigest(digest);
 		doc.setEmbeddingModelId(modelKey);
+		doc.setDomainId(domainId);
+		doc.setComId(comId);
 		store.upsert(doc);
 	}
 
@@ -291,11 +306,40 @@ public class CmsSearchIndexSyncService {
 		return out;
 	}
 
-	private static String normalizeVisibility(String scope) {
-		if (scope == null || scope.trim().isEmpty()) {
-			return CmsKpubsDiscoverySql.SCOPE_PUBLIC_LISTED;
+	private KPubs loadParentForSubContent(KPubs pub) {
+		if (pub == null || pub.getParentId() == null || !PubTypeEnum.isSub(pub.getPubType())) {
+			return null;
 		}
-		return scope.trim();
+		return pubDao.findById(pub.getParentId()).orElse(null);
+	}
+
+	private Map<Long, KPubs> indexParentsBySubContent(List<KPubs> canonicals) {
+		Map<Long, KPubs> parentById = new HashMap<Long, KPubs>();
+		if (canonicals == null || canonicals.isEmpty()) {
+			return parentById;
+		}
+		Set<Long> parentIds = new HashSet<Long>();
+		for (int i = 0; i < canonicals.size(); i++) {
+			KPubs pub = canonicals.get(i);
+			if (pub == null || pub.getParentId() == null || !PubTypeEnum.isSub(pub.getPubType())) {
+				continue;
+			}
+			parentIds.add(pub.getParentId());
+		}
+		if (parentIds.isEmpty()) {
+			return parentById;
+		}
+		List<KPubs> parents = pubDao.findAllByIdIn(new ArrayList<Long>(parentIds));
+		if (parents == null) {
+			return parentById;
+		}
+		for (int i = 0; i < parents.size(); i++) {
+			KPubs parent = parents.get(i);
+			if (parent != null && parent.getId() != null) {
+				parentById.put(parent.getId(), parent);
+			}
+		}
+		return parentById;
 	}
 
 	private static String stripTags(String html) {

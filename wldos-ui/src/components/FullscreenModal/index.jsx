@@ -3,6 +3,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Modal, Button, Space } from 'antd';
 import { FullscreenOutlined, FullscreenExitOutlined } from '@ant-design/icons';
 
+/** ProTable 原生全屏时 Modal 须挂到 fullscreenElement，否则弹层在 body 上不可见 */
+function resolveModalMountNode() {
+  return document.fullscreenElement || document.body;
+}
+
 const FullscreenModal = ({
   children,
   fullscreen = false,
@@ -113,6 +118,7 @@ const FullscreenModal = ({
         />
       </Space>
     ),
+    getContainer: modalProps.getContainer || resolveModalMountNode,
   };
 
   return (

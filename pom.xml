@@ -19,7 +19,7 @@
 	</parent>
 	<groupId>com.wldos</groupId>
 	<artifactId>wldos-parent</artifactId>
-	<version>3.0.3.0</version>
+	<version>3.0.6.0</version>
 	<packaging>pom</packaging>
 	<name>wldos-parent</name>
 	<description>
@@ -31,7 +31,7 @@
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 		<maven.compiler.encoding>UTF-8</maven.compiler.encoding>
 		<!-- WLDOS 版本号 - 统一管理，修改此处即可更新所有地方的版本号 -->
-		<wldos.version>3.0.3.0</wldos.version>
+		<wldos.version>3.0.6.0</wldos.version>
 		<!-- Java8 加固：JWT / 构建插件 -->
 		<jjwt.version>0.12.6</jjwt.version>
 		<fastjson2.version>2.0.63</fastjson2.version>

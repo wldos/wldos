@@ -57,6 +57,9 @@ public class CmsSearchReindexService extends NonEntityService {
 			vo.setVectorEnabled(search.getVector().isEnabled());
 			vo.setVectorProvider(search.getVector().getProvider());
 			vo.setHybridRrfEnabled(search.getHybrid().isRrfEnabled());
+			vo.setPortalKeywordOnly(search.getPortal().isKeywordOnly());
+			vo.setPortalSemanticSupplementEnabled(search.getPortal().isSemanticSupplementEnabled());
+			vo.setPortalSemanticSupplementSize(search.getPortal().getSemanticSupplementSize());
 		}
 		vo.setCmsTextNamespaces(CmsSearchNamespaces.CMS_PUBLIC + ", " + CmsSearchNamespaces.CMS_INTERNAL);
 		return vo;

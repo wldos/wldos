@@ -1,4 +1,4 @@
-code: plugin-demo
+code: demo
 name: 插件开发演示
 version: 1.0.0
 description: WLDOS插件开发演示项目，作为插件开发者的基础框架和参考示例

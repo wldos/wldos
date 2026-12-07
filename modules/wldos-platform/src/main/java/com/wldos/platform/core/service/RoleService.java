@@ -360,6 +360,22 @@ public class RoleService extends EntityService<RoleDao, WoRole, Long> {
 	 * @param comId 目标组织归属租户 id
 	 * @param domainId 站点 id；非空时只取该站实例，不含平台 com_id=0 模板行
 	 */
+	/**
+	 * 同一租户站点轴（{@code com_id} + {@code domain_id}，与 {@code role_code} 唯一索引一致）下角色展示名不得重复。
+	 */
+	public void assertRoleNameUniqueInSite(WoRole role) {
+		if (role == null || role.getRoleName() == null || role.getRoleName().trim().isEmpty()) {
+			return;
+		}
+		String roleName = role.getRoleName().trim();
+		Long comId = role.getComId() != null ? role.getComId() : 0L;
+		long duplicates = this.entityRepo.countActiveByComIdDomainIdAndRoleName(
+				comId, role.getDomainId(), roleName, role.getId());
+		if (duplicates > 0) {
+			throw new BaseException("同名角色已存在", ResultCode.VALIDATION_ERROR.getCode());
+		}
+	}
+
 	public List<WoRole> findOrgAuthCandidates(Long comId, Long domainId) {
 		Map<Long, WoRole> byId = new LinkedHashMap<>();
 		for (WoRole role : this.entityRepo.findAllTenantForOrgAuth(RoleTypeEnum.TAL_ROLE.toString(), comId, domainId)) {

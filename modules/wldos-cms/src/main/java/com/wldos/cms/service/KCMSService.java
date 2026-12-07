@@ -895,6 +895,8 @@ public class KCMSService extends NonEntityService {
 			next = this.pubService.queryNextChapter(pid, parentId);
 		}
 
+		enrichMiniPubParentPubType(prev);
+		enrichMiniPubParentPubType(next);
 		article.setPrev(prev);
 		article.setNext(next);
 
@@ -906,7 +908,25 @@ public class KCMSService extends NonEntityService {
 		if (ObjectUtils.isBlank(relPubs)) {
 			relPubs = this.pubService.queryRelatedPubs(pubType, article.getDomainId(), termTypeIds, 8);
 		}
+		if (relPubs != null) {
+			for (int i = 0; i < relPubs.size(); i++) {
+				enrichMiniPubParentPubType(relPubs.get(i));
+			}
+		}
 		article.setRelPubs(relPubs);
+	}
+
+	private void enrichMiniPubParentPubType(MiniPub mini) {
+		if (mini == null || !PubTypeEnum.CHAPTER.getName().equals(mini.getPubType()) || mini.getParentId() == null) {
+			return;
+		}
+		if (!ObjectUtils.isBlank(mini.getParentPubType())) {
+			return;
+		}
+		KPubs parent = this.pubService.findById(mini.getParentId());
+		if (parent != null) {
+			mini.setParentPubType(parent.getPubType());
+		}
 	}
 
 	/**

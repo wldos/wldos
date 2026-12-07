@@ -7,6 +7,7 @@
  */
 package com.wldos.cms.search;
 
+import com.wldos.cms.dao.PubDao;
 import com.wldos.cms.service.PubService;
 
 import io.github.wldos.ai.api.AiEmbeddingExecutor;
@@ -37,9 +38,9 @@ public class CmsSearchAutoConfiguration {
 	public CmsSearchIndexSyncService cmsSearchIndexSyncService(TextSearchIndexRegistry textSearchIndexRegistry,
 			ObjectProvider<VectorStoreRegistry> vectorStoreRegistries,
 			ObjectProvider<AiEmbeddingExecutor> embeddingExecutors,
-			ObjectProvider<SearchProperties> searchProperties, ObjectProvider<AiProperties> aiProperties) {
+			ObjectProvider<SearchProperties> searchProperties, ObjectProvider<AiProperties> aiProperties, PubDao pubDao) {
 		return new CmsSearchIndexSyncService(textSearchIndexRegistry, vectorStoreRegistries, embeddingExecutors,
-				searchProperties, aiProperties);
+				searchProperties, aiProperties, pubDao);
 	}
 
 	@Bean

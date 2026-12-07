@@ -222,7 +222,7 @@ public class PubController extends EntityController<PubService, KPubs> {
 			return new PageData<>();
 		}
 		PageQuery pageQuery = new PageQuery(params);
-		return cmsHybridSearchService.searchHybrid(this.getDomainId(), pageQuery, wd, internal);
+		return cmsHybridSearchService.searchHybrid(this.getDomainId(), this.getTenantId(), pageQuery, wd, internal);
 	}
 
 	@ApiOperation(value = "内部资料全文检索", notes = "含 INTERNAL_ONLY；管理端域上下文")
@@ -239,6 +239,6 @@ public class PubController extends EntityController<PubService, KPubs> {
 			return new PageData<>();
 		}
 		PageQuery pageQuery = new PageQuery(params);
-		return cmsHybridSearchService.searchHybrid(this.getDomainId(), pageQuery, wd, true);
+		return cmsHybridSearchService.searchHybrid(this.getDomainId(), this.getTenantId(), pageQuery, wd, true);
 	}
 }

@@ -516,6 +516,7 @@ public class RoleController extends EntityController<RoleService, WoRole> {
 			}
 		}
 		this.assertDataPolicyGrant(role.getDataPolicy());
+		this.service.assertRoleNameUniqueInSite(role);
 	}
 
 	/** 仅 ASSIGN 无 MANAGE 时：编码/类型/归属/结构不可改，名称与授权等可改。 */
@@ -603,6 +604,7 @@ public class RoleController extends EntityController<RoleService, WoRole> {
 		if (role.getShareScope() == null || role.getShareScope().isEmpty()) {
 			role.setShareScope(RoleShareScope.SHARED.getValue());
 		}
+		this.service.assertRoleNameUniqueInSite(role);
 	}
 
 	@Override

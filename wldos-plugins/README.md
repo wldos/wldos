@@ -5,6 +5,7 @@
 - [plugin-demo](./plugin-demo/) — 首选模板与端到端示例
 - [plugin-config-template.yml](./plugin-config-template.yml) — `plugin.yml` 字段模板（可复制改名）
 - [UI 目录约定](#ui目录约定)
+- [安装包构建命令（全部插件）](#安装包构建命令全部插件)
 - [构建说明](#构建说明)
 - [插件 API 写法](#插件-api开发者怎么写)
 - [插件配置约定](#插件配置文件)
@@ -282,6 +283,60 @@ echo "构建输出: src/main/ui/dist/esm/*.js"
 </fileSet>
 ```
 
+## 安装包构建命令（全部插件）
+
+交付物均为 **插件安装 zip**（根目录 `plugin.yml` + 插件 jar + 构建后的 `ui/` 等）。构建**不会**自动写入数据库，需在管理端 **插件管理** 上传安装，或由安装包/发版流程携带 zip 后手工或脚本安装。
+
+以下命令均在**仓库根目录**执行（`wldos`），Windows / macOS / Linux 相同；`-DskipTests` 可按需去掉。
+
+### 单个开源插件（本目录子模块）
+
+```bash
+# 示例：全栈演示 plugin-demo（含 UI 的 yarn install + build:esm + assembly）
+mvn clean package -pl com.wldos:plugin-demo -am -DskipTests
+```
+
+仅打 **Hook 示例**（`wldos-plugin-demo`，无 UI 或 UI 极轻）：
+
+```bash
+mvn clean package -pl com.wldos:wldos-plugin-demo -am -DskipTests
+```
+
+仅改前端、不打 jar/zip 时，可在子模块内执行 `build-ui.bat` / `build-ui.sh`（见各插件目录），再 `mvn package` 打 zip。
+
+**开源插件 zip 默认输出目录**（各子模块 `pom.xml` 中 `assembly` 配置）：
+
+`wldos-web/plugin-packages/`
+
+例如：`plugin-demo.zip`、`wldos-plugin-demo.zip`（文件名 = Maven `artifactId`，与 `plugin.yml` 的 `code` 可以不同）。
+
+### 本目录全部开源插件（`wldos-plugins` 聚合）
+
+当前聚合子模块见 [pom.xml](./pom.xml) 的 `<modules>`（含 `plugin-demo`、`wldos-plugin-demo` 等）：
+
+```bash
+mvn clean package -pl com.wldos:wldos-plugins -amd -DskipTests
+```
+
+或进入聚合目录：
+
+```bash
+cd wldos-plugins
+mvn clean package -DskipTests
+```
+
+
+### 构建前提（常见）
+
+| 项 | 说明 |
+| --- | --- |
+| JDK | 8（与父 POM 一致） |
+| Maven | 仓库根构建或 `-pl … -am` 拉齐 `wldos-framework` 等依赖 |
+| Node / Yarn | 带 UI 的插件由 `frontend-maven-plugin` 使用 **`wldos-ui` 目录下**安装的 Node（`v20.19.4` / Yarn `1.22.x`），首次构建会下载 |
+| 安装验证 | 管理端上传 zip → 启用 → 多站时挂载站点应用/资源 → 刷新鉴权缓存 |
+
+更细的单模块步骤见 [plugin-demo/README.md](./plugin-demo/README.md)。
+
 ## 构建说明
 
 - **构建工具**: Rollup（实际使用）
@@ -368,7 +423,7 @@ const routes = [
 export default routes;
 ```
 
-#### 4. 开发流程
+#### 4. 开发流程和本地前后端分别打包
 1. 在 `plugin.yml` 中配置菜单（`menus`）和钩子（`hooks`）
 2. 在 `config/routes.js` 中配置路由，对应 `plugin.yml` 中的菜单路径
 3. 在 `src/pages/` 中开发页面组件

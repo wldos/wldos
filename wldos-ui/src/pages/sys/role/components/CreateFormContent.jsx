@@ -13,6 +13,7 @@ import {
   CheckCircleOutlined,
   PlusOutlined
 } from '@ant-design/icons';
+import { applyDuplicateRoleNameFieldError } from '../_shared/roleSaveFeedback';
 
 const FormItem = Form.Item;
 const { TextArea } = Input;
@@ -43,8 +44,12 @@ const CreateFormContent = (props) => {
   const handleNext = async () => {
     try {
       const fieldsValue = await form.validateFields();
-      await handleAdd(fieldsValue);
+      const result = await handleAdd(fieldsValue);
+      applyDuplicateRoleNameFieldError(form, result?.message);
     } catch (error) {
+      if (error?.errorFields) {
+        return;
+      }
       console.log('表单验证失败:', error);
     }
   };

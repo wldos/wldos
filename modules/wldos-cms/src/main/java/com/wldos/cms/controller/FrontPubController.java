@@ -68,10 +68,10 @@ public class FrontPubController extends EntityController<PubService, KPubs> {
 		//查询列表数据
 		PageQuery pageQuery = new PageQuery(params);
 
-		return cmsHybridSearchService.searchHybrid(this.getDomainId(), pageQuery, wd, false);
+		return cmsHybridSearchService.searchPortalPublic(this.getDomainId(), this.getTenantId(), pageQuery, wd);
 	}
 
-	@ApiOperation(value = "混合全文检索", notes = "BM25+向量 RRF；无 Hybrid 服务时降级 instr")
+	@ApiOperation(value = "混合全文检索", notes = "门户 scope=public 走关键词分页；internal 走 Hybrid")
 	@ApiImplicitParams({
 		@ApiImplicitParam(name = "wd", value = "搜索关键词", dataTypeClass = String.class, paramType = "query", required = true),
 		@ApiImplicitParam(name = "scope", value = "public 或 internal", dataTypeClass = String.class, paramType = "query", example = "public"),
@@ -88,7 +88,10 @@ public class FrontPubController extends EntityController<PubService, KPubs> {
 			return new PageData<>();
 		}
 		PageQuery pageQuery = new PageQuery(params);
-		return cmsHybridSearchService.searchHybrid(this.getDomainId(), pageQuery, wd, internal);
+		if (internal) {
+			return cmsHybridSearchService.searchHybrid(this.getDomainId(), this.getTenantId(), pageQuery, wd, true);
+		}
+		return cmsHybridSearchService.searchPortalPublic(this.getDomainId(), this.getTenantId(), pageQuery, wd);
 	}
 
 	@ApiOperation(value = "内部资料全文检索", notes = "含 INTERNAL_ONLY；须登录，域由 Host 决定")
@@ -105,6 +108,6 @@ public class FrontPubController extends EntityController<PubService, KPubs> {
 			return new PageData<>();
 		}
 		PageQuery pageQuery = new PageQuery(params);
-		return cmsHybridSearchService.searchHybrid(this.getDomainId(), pageQuery, wd, true);
+		return cmsHybridSearchService.searchHybrid(this.getDomainId(), this.getTenantId(), pageQuery, wd, true);
 	}
 }

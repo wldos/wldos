@@ -247,8 +247,8 @@ const Article = (props) => {
         </div>
       </div>
       <div className={styles.pubPrevNext}>
-        {article.prev && (<><strong>上一篇</strong>：<Link to={`/archives-${article.prev.id}.html`} rel="prev">{article.prev.pubTitle}</Link><br/></>)}
-        {article.next && (<><strong>下一篇</strong>：<Link to={`/archives-${article.next.id}.html`} rel="next">{article.next.pubTitle}</Link></>)}
+        {article.prev && (<><strong>上一篇</strong>：<Link to={typeUrl(article.prev)} rel="prev">{article.prev.pubTitle}</Link><br/></>)}
+        {article.next && (<><strong>下一篇</strong>：<Link to={typeUrl(article.next)} rel="next">{article.next.pubTitle}</Link></>)}
       </div>
         <div className={styles.relatedPost}>
           <h2>相关内容</h2>
@@ -261,7 +261,7 @@ const Article = (props) => {
                 dataSource={article.relPubs}
                 renderItem={(item, index) => (
                   <List.Item key={`${item.id}-rel-${index}`}>
-                    <Link to={`/archives-${item.id}.html`} target="_blank" rel="noopener">
+                    <Link to={typeUrl(item)} target="_blank" rel="noopener">
                       {item.pubTitle}
                     </Link>
                   </List.Item>

@@ -329,10 +329,32 @@ export const headerFix = () => ({
 });
 
 export const typeEnum = {'doc': '文档', 'info': '信息', 'book': '合集', 'post': '文章'};
-export const typeUrl = (item) => item.pubType === 'info' ? `/info-${item.id}.html` :
-    (item.pubType === 'book' ? `/content-${item.id}.html`: (
-      item.pubType === 'doc' ? `/doc/book/${item.id}.html` :
-      (item.pubType === 'page' ? `/${item.pubName}` : `/archives-${item.id}.html`)));
+export const typeUrl = (item) => {
+  if (!item || item.id == null) {
+    return '/';
+  }
+  const { pubType, id, parentId, parentPubType, pubName } = item;
+  if (pubType === 'info') {
+    return `/info-${id}.html`;
+  }
+  if (pubType === 'doc') {
+    return `/doc/book/${id}.html`;
+  }
+  if (pubType === 'book') {
+    return `/content-${id}.html`;
+  }
+  if (pubType === 'page' && pubName) {
+    const name = String(pubName);
+    return name.startsWith('/') ? name : `/${name}`;
+  }
+  if (pubType === 'chapter') {
+    if (parentPubType === 'doc' && parentId != null) {
+      return `/doc/book/${parentId}/chapter/${id}.html`;
+    }
+    return `/element-${id}.html`;
+  }
+  return `/archives-${id}.html`;
+};
 export function isPc () {
   const _$=["Win", "Mac", "X11"];
   const is_win=navigator["platform"]["indexOf"](_$[0])===0;

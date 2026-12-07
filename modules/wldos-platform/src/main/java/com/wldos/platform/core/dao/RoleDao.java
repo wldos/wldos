@@ -64,6 +64,15 @@ public interface RoleDao extends BaseDao<WoRole, Long> {
 			@Param("domainId") Long domainId,
 			@Param("roleCode") String roleCode);
 
+	@Query("select count(1) from wo_role r where r.delete_flag='normal' and r.is_valid='1' "
+			+ "and r.com_id=:comId and r.role_name=:roleName and (r.domain_id <=> :domainId) "
+			+ "and (:excludeId is null or r.id <> :excludeId)")
+	long countActiveByComIdDomainIdAndRoleName(
+			@Param("comId") Long comId,
+			@Param("domainId") Long domainId,
+			@Param("roleName") String roleName,
+			@Param("excludeId") Long excludeId);
+
 	@Query("SELECT id, role_code FROM wo_role WHERE role_code IN ( :roleCodes )")
 	List<RoleIdCode> findAllByRoleCode(@Param("roleCodes") List<String> roleCodes);
 

@@ -27,5 +27,7 @@ echo 构建 ESM 格式...
 call yarn run build:esm
 
 echo UI 构建完成！
-echo 构建输出目录: src\main\ui\dist\esm\
+echo Build output: src\main\ui\dist\esm\
+
+exit /b 0
 

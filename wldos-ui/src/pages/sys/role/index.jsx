@@ -39,6 +39,7 @@ import {
 } from './service';
 import AuthRes from "@/pages/sys/role/components/AuthRes";
 import { canDeleteRoleRecord, roleDeleteBlockReason } from './roleDeleteGuard';
+import { resolveRoleSaveErrorMessage } from './_shared/roleSaveFeedback';
 
 const ROLE_BATCH_SNAPSHOT_STORAGE_KEY = 'wldos.roleAuthBatch.pendingSnapshot';
 
@@ -127,23 +128,29 @@ const RoleList = ({ hasAuthority, isAdmin, isTenantAdmin, currentUser }) => {
 
   const handleAdd = useCallback(async (fields) => {
     const hide = message.loading(intl.formatMessage({ id: 'sys.role.msg.loading.add', defaultMessage: '正在添加' }));
+    const failFallback = intl.formatMessage({ id: 'sys.role.msg.addFail', defaultMessage: '添加失败请重试！' });
 
     try {
       const res = await addEntity({...fields});
       hide();
       if (res?.code !== 200) {
-        return false;
+        const errMsg = resolveRoleSaveErrorMessage(null, res, failFallback);
+        message.error(errMsg);
+        return { success: false, message: errMsg };
       }
       message.success(intl.formatMessage({ id: 'sys.role.msg.addSuccess', defaultMessage: '添加成功' }));
-      return true;
+      return { success: true };
     } catch (error) {
       hide();
-      return false;
+      const errMsg = resolveRoleSaveErrorMessage(error, null, failFallback);
+      message.error(errMsg);
+      return { success: false, message: errMsg };
     }
   }, [intl]);
 
   const handleUpdate = useCallback(async (fields, scopeBundle) => {
     const hide = message.loading(intl.formatMessage({ id: 'sys.role.msg.loading.config', defaultMessage: '正在配置' }));
+    const failFallback = intl.formatMessage({ id: 'sys.role.msg.configFail', defaultMessage: '配置失败请重试！' });
 
     try {
       const res = await updateEntity({
@@ -160,7 +167,9 @@ const RoleList = ({ hasAuthority, isAdmin, isTenantAdmin, currentUser }) => {
       });
       if (res?.code !== 200) {
         hide();
-        return false;
+        const errMsg = resolveRoleSaveErrorMessage(null, res, failFallback);
+        message.error(errMsg);
+        return { success: false, message: errMsg };
       }
       if (scopeBundle && fields.id) {
         const scopeRes = await saveRoleScopeBundle({
@@ -170,15 +179,19 @@ const RoleList = ({ hasAuthority, isAdmin, isTenantAdmin, currentUser }) => {
         });
         if (scopeRes?.code !== 200) {
           hide();
-          return false;
+          const errMsg = resolveRoleSaveErrorMessage(null, scopeRes, failFallback);
+          message.error(errMsg);
+          return { success: false, message: errMsg };
         }
       }
       hide();
       message.success(intl.formatMessage({ id: 'sys.role.msg.configSuccess', defaultMessage: '配置成功' }));
-      return true;
+      return { success: true };
     } catch (error) {
       hide();
-      return false;
+      const errMsg = resolveRoleSaveErrorMessage(error, null, failFallback);
+      message.error(errMsg);
+      return { success: false, message: errMsg };
     }
   }, [intl]);
 
@@ -804,12 +817,12 @@ const RoleList = ({ hasAuthority, isAdmin, isTenantAdmin, currentUser }) => {
           defaultComId={effectiveComId}
           onSubmit={async (value) => {
             const finalParentId = currentRecord?.parentId || parentId;
-            const success = await handleAdd(mergeToolbarWriteScope({
+            const addResult = await handleAdd(mergeToolbarWriteScope({
               ...value,
               parentId: finalParentId,
             }, { effectiveComId, targetDomainId }));
 
-            if (success) {
+            if (addResult?.success) {
               handleModalVisible(false);
               setParentId('0');
               setCurrentRecord(null);
@@ -818,6 +831,7 @@ const RoleList = ({ hasAuthority, isAdmin, isTenantAdmin, currentUser }) => {
                 actionRef.current.reload();
               }
             }
+            return addResult;
           }}
           onCancel={() => {
             handleModalVisible(false);
@@ -833,9 +847,9 @@ const RoleList = ({ hasAuthority, isAdmin, isTenantAdmin, currentUser }) => {
         <UpdateForm
           isPlatformAdmin={isAdmin}
           onSubmit={async (value, scopeBundle) => {
-            const success = await handleUpdate(value, scopeBundle);
+            const updateResult = await handleUpdate(value, scopeBundle);
 
-            if (success) {
+            if (updateResult?.success) {
               handleUpdateModalVisible(false);
               setStepFormValues({});
 
@@ -843,6 +857,7 @@ const RoleList = ({ hasAuthority, isAdmin, isTenantAdmin, currentUser }) => {
                 actionRef.current.reload();
               }
             }
+            return updateResult;
           }}
           onCancel={() => {
             handleUpdateModalVisible(false);

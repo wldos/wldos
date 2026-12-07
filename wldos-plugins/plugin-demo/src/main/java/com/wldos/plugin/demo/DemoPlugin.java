@@ -30,7 +30,7 @@ import org.springframework.context.ApplicationContext;
 @WLDOSHook(extName = "demo.plugin.init", type = HookType.INVOKE, priority = 10, numArgs = 1)
 public class DemoPlugin extends AbstractPlugin implements Handler, Invoker {
     
-    private final String pluginCode = "plugin-demo";
+    private final String pluginCode = "demo";
     
     private ApplicationContext applicationContext;
     

@@ -34,6 +34,12 @@ public class SPub {
 	@ApiModelProperty(value = "发布类型", example = "POST")
 	private String pubType;
 
+	@ApiModelProperty(value = "父作品 ID（chapter 子类型）", example = "0")
+	private Long parentId;
+
+	@ApiModelProperty(value = "父作品 pubType（chapter 解析门户路径）", example = "doc")
+	private String parentPubType;
+
 	@ApiModelProperty(value = "试查命中通道，取值见 SearchMatchChannel")
 	private String matchChannel;
 

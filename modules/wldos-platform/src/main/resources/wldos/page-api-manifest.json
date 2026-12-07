@@ -874,6 +874,15 @@
       }
     ]
   },
+  "/admin/sys/ota-log": {
+    "component": "commercial/sys/ota-log",
+    "apis": [
+      {
+        "method": "POST",
+        "path": "/admin/license/ota-log/list"
+      }
+    ]
+  },
   "/admin/sys/ticket": {
     "component": "commercial/sys/ticket",
     "apis": [

@@ -9,7 +9,7 @@
     <a href="README.EN.md">English</a>
   </p>
   <p>
-    <img src="https://img.shields.io/badge/WLDOS-V3.0.3.0-deepskyblue.svg" alt="version">
+    <img src="https://img.shields.io/badge/WLDOS-V3.0.6.0-deepskyblue.svg" alt="version">
     <img src="https://img.shields.io/badge/SpringBoot-2.7-green.svg" alt="springboot">
     <img src="https://img.shields.io/badge/React-17-blue.svg" alt="react">
     <a href="https://gitee.com/wldos/wldos/stargazers"><img src="https://gitee.com/wldos/wldos/badge/star.svg?theme=dark" alt="star"></a>
@@ -324,7 +324,7 @@ wldos根目录
 ````
 
 ### 版本协议说明
-- wldos 3.0.3.0 版本：开源协议为 Apache License 2.0，可自由分发、闭源商用；
+- wldos 3.0.6.0+ 版本：开源协议为 Apache License 2.0，可自由分发、闭源商用；
 </details>
 
 ---

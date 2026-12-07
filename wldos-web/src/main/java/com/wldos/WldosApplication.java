@@ -18,8 +18,7 @@ import org.springframework.context.annotation.FilterType;
 @ComponentScan(
     basePackages =  {"com.wldos", "${wldos.framework.base-package:com.wldos.never}"},
     excludeFilters = {
-        @ComponentScan.Filter(type = FilterType.REGEX, pattern = "com\\.wldos\\.plugin\\..*"),
-        @ComponentScan.Filter(type = FilterType.REGEX, pattern = "com\\.wldos\\.platform\\.trial\\..*")
+        @ComponentScan.Filter(type = FilterType.REGEX, pattern = "com\\.wldos\\.plugin\\..*")
     }
 )
 public class WldosApplication {

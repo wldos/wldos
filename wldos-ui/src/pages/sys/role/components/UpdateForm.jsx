@@ -12,6 +12,7 @@ import {
   fetchRoleScopes,
   copyRoleScopes,
 } from '../service';
+import { applyDuplicateRoleNameFieldError } from '../_shared/roleSaveFeedback';
 import {
   EditOutlined,
   UserOutlined,
@@ -172,14 +173,23 @@ const UpdateForm = (props) => {
   );
 
   const handleNext = async () => {
-    if (assignOnly) {
-      const fieldsValue = await form.validateFields(['dataPolicy']);
-      handleUpdate({ ...values, dataPolicy: fieldsValue.dataPolicy }, persistScopes());
-      return;
+    try {
+      if (assignOnly) {
+        const fieldsValue = await form.validateFields(['dataPolicy']);
+        const result = await handleUpdate({ ...values, dataPolicy: fieldsValue.dataPolicy }, persistScopes());
+        applyDuplicateRoleNameFieldError(form, result?.message);
+        return;
+      }
+      const fieldsValue = await form.validateFields();
+      const value = { ...values, ...fieldsValue };
+      const result = await handleUpdate(value, assignable ? persistScopes() : undefined);
+      applyDuplicateRoleNameFieldError(form, result?.message);
+    } catch (error) {
+      if (error?.errorFields) {
+        return;
+      }
+      throw error;
     }
-    const fieldsValue = await form.validateFields();
-    const value = { ...values, ...fieldsValue };
-    handleUpdate(value, assignable ? persistScopes() : undefined);
   };
 
   const renderContent = () => (

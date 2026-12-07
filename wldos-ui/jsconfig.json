@@ -4,9 +4,7 @@
     "experimentalDecorators": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "@flavor-locales/*": ["./src/locales/flavor/commercial/*"],
-      "@book-publish-ext/*": ["./src/pages/commercial/social-publish/book-integration/*"]
+      "@/*": ["./src/*"]
     }
   }
 }

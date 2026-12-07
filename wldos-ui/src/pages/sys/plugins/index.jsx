@@ -203,7 +203,7 @@ const PluginList = ({ dispatch }) => {
           ) : (
             <Popconfirm
               title="确定要启用这个插件吗？"
-              description="启用后插件将开始运行。"
+              description="启用后插件将在本机加载运行。若开启服务网格且本节点分工为排除，请先在插件分工中调整。"
               onConfirm={() => handleEnable(record)}
             >
               <Tooltip title="启用插件">
@@ -243,8 +243,9 @@ const PluginList = ({ dispatch }) => {
               title={
                 <div>
                   <div style={{ marginBottom: 8, fontWeight: 'bold' }}>确定要卸载这个插件吗？</div>
-                  <div style={{ fontSize: 12, color: '#666' }}>
-                    卸载后将删除插件的所有相关数据。此操作不可恢复，请谨慎操作。
+                  <div style={{ fontSize: 12, color: '#666', lineHeight: 1.6 }}>
+                    卸载后将删除插件相关数据，并自动清理该插件在网格中的节点分工与分区插件策略。
+                    此操作不可恢复，请谨慎操作。
                   </div>
                 </div>
               }
@@ -277,8 +278,8 @@ const PluginList = ({ dispatch }) => {
     try {
       const response = await enablePlugin(record.pluginCode);
       if (response?.success || response?.code === 200) {
-        message.success('插件启用成功');
-        // 刷新插件清单（启用/禁用不影响 manifest，但为了保持数据一致性，也刷新）
+        const meshNotice = response?.data?.meshNotice;
+        message.success(meshNotice ? `插件启用成功。${meshNotice}` : '插件启用成功', meshNotice ? 6 : 3);
         if (dispatch) {
           dispatch({ type: 'user/refreshPluginManifest' });
         }
@@ -286,10 +287,10 @@ const PluginList = ({ dispatch }) => {
           actionRef.current.reload();
         }
       } else {
-        message.error('插件启用失败: ' + (response?.message || '未知错误'));
+        message.error(`插件启用失败：${response?.message || '未知错误'}`);
       }
     } catch (error) {
-      message.error('插件启用失败: ' + (error.message || '网络错误'));
+      message.error(`插件启用失败：${error?.response?.message || error.message || '网络错误'}`);
     }
   };
 

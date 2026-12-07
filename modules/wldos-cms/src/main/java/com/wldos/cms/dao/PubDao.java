@@ -212,7 +212,7 @@ public interface PubDao extends BaseDao<KPubs, Long> {
 	 * @param parentId 作品集id
 	 * @return 下一章
 	 */
-	@Query("select s.id, s.pub_title from k_pubs s where s.delete_flag='normal' and s.id = (select t.id from k_pubs t where t.delete_flag='normal' and t.pub_type='chapter' and t.pub_status='inherit' and t.parent_id = :parentId and (COALESCE(t.display_order, 2147483647) > COALESCE((select display_order from k_pubs where id=:pid), 2147483647) or (COALESCE(t.display_order, 2147483647) = COALESCE((select display_order from k_pubs where id=:pid), 2147483647) and t.id > :pid)) order by COALESCE(t.display_order, 2147483647) asc, t.id asc limit 1)")
+	@Query("select s.id, s.pub_title, s.pub_type, s.parent_id from k_pubs s where s.delete_flag='normal' and s.id = (select t.id from k_pubs t where t.delete_flag='normal' and t.pub_type='chapter' and t.pub_status='inherit' and t.parent_id = :parentId and (COALESCE(t.display_order, 2147483647) > COALESCE((select display_order from k_pubs where id=:pid), 2147483647) or (COALESCE(t.display_order, 2147483647) = COALESCE((select display_order from k_pubs where id=:pid), 2147483647) and t.id > :pid)) order by COALESCE(t.display_order, 2147483647) asc, t.id asc limit 1)")
 	MiniPub queryNextChapter(Long pid, Long parentId);
 
 	@Query("SELECT COALESCE(MAX(display_order), 0) FROM k_pubs WHERE delete_flag='normal' AND origin_pub_id IS NULL AND parent_id=:parentId")
@@ -255,7 +255,7 @@ public interface PubDao extends BaseDao<KPubs, Long> {
 	 * @param num 查询数量
 	 * @return 相关帖子
 	 */
-	@Query("select t.id, t.pub_title from k_pubs t where t.delete_flag='normal' and t.pub_type=:pubType and t.domain_id=:domainId and t.pub_status in ('publish', 'inherit') and EXISTS(select 1 from k_term_object o where o.object_id=t.id and o.term_type_id in (:termTypeIds)) order by id desc limit 1,:num")
+	@Query("select t.id, t.pub_title, t.pub_type, t.parent_id from k_pubs t where t.delete_flag='normal' and t.pub_type=:pubType and t.domain_id=:domainId and t.pub_status in ('publish', 'inherit') and EXISTS(select 1 from k_term_object o where o.object_id=t.id and o.term_type_id in (:termTypeIds)) order by id desc limit 1,:num")
 	List<MiniPub> queryRelatedPubs(String pubType, Long domainId, List<Long> termTypeIds, int num);
 
 	@Modifying
@@ -310,4 +310,8 @@ public interface PubDao extends BaseDao<KPubs, Long> {
 	@Query("SELECT * FROM k_pubs p WHERE p.delete_flag = 'normal' AND p.origin_pub_id IS NULL "
 			+ "AND p.pub_status IN ('publish', 'inherit') ORDER BY p.id LIMIT :limit OFFSET :offset")
 	List<KPubs> pageIndexableCanonicals(@Param("limit") int limit, @Param("offset") long offset);
+
+	@Query("SELECT id FROM k_pubs WHERE delete_flag = 'normal' AND origin_pub_id IS NULL AND parent_id = :parentId "
+			+ "AND pub_type = 'chapter' AND pub_status IN ('publish', 'inherit')")
+	List<Long> listSearchIndexableChapterIdsByParent(@Param("parentId") Long parentId);
 }

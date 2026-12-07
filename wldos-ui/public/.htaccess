@@ -8,8 +8,6 @@
 <IfModule mod_rewrite.c>
 RewriteEngine on
 RewriteCond %{HTTP_REFERER} !^$
-RewriteCond %{HTTP_REFERER} !^http(s)?://(www\.)?wldos\.com [NC]
-RewriteCond %{HTTP_REFERER} !^http(s)?://(www\.)?wldos\.org [NC]
 RewriteCond %{HTTP_REFERER} !^http(s)?://(www\.)?github.com [NC]
 RewriteCond %{HTTP_REFERER} !^http(s)?://(www\.)?baidu.com [NC]
 RewriteCond %{HTTP_REFERER} !^http(s)?://(www\.)?gitee.com [NC]

@@ -30,4 +30,13 @@ public class MiniPub {
 
 	@ApiModelProperty(value = "标题", example = "内容标题")
 	private String pubTitle;
+
+	@ApiModelProperty(value = "发布类型", example = "chapter")
+	private String pubType;
+
+	@ApiModelProperty(value = "父作品 ID", example = "0")
+	private Long parentId;
+
+	@ApiModelProperty(value = "父作品 pubType", example = "doc")
+	private String parentPubType;
 }

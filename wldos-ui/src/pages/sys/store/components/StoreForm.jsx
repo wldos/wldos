@@ -33,11 +33,43 @@ const { Option } = Select;
 const { SHOW_PARENT } = TreeSelect;
 const { prefix } = config;
 
+/** 重新上传安装包后，将服务端已落库的 manifest 字段映射到表单（不含 pluginCode） */
+function manifestFieldsFromUploadResponse(plugin) {
+	if (!plugin || typeof plugin !== 'object') {
+		return null;
+	}
+	const patch = {};
+	if (plugin.pluginName != null && plugin.pluginName !== '') {
+		patch.name = plugin.pluginName;
+	}
+	if (plugin.version != null && plugin.version !== '') {
+		patch.version = plugin.version;
+	}
+	if (plugin.description != null) {
+		patch.description = plugin.description;
+	}
+	if (plugin.author != null && plugin.author !== '') {
+		patch.author = plugin.author;
+	}
+	if (plugin.mainClass != null && plugin.mainClass !== '') {
+		patch.mainClass = plugin.mainClass;
+	}
+	if (plugin.pluginUrl != null && plugin.pluginUrl !== '') {
+		patch.downloadUrl = plugin.pluginUrl;
+	}
+	if (plugin.pluginCode != null && plugin.pluginCode !== '') {
+		patch.pluginCode = plugin.pluginCode;
+	}
+	return Object.keys(patch).length > 0 ? patch : null;
+}
+
 const StoreForm = ({ visible, onCancel, onSubmit, initialValues, dispatch }) => {
   const [form] = Form.useForm();
   const [categoryTree, setCategoryTree] = useState([]);
   const [loading, setLoading] = useState(false);
   const [packageUploading, setPackageUploading] = useState(false);
+  /** 商店记录编码：打开编辑时为 initialValues.pluginCode，重传包后随 manifest 更新 */
+  const [packageRecordCode, setPackageRecordCode] = useState('');
 
   // 加载插件分类树
   useEffect(() => {
@@ -62,6 +94,7 @@ const StoreForm = ({ visible, onCancel, onSubmit, initialValues, dispatch }) => 
 
   useEffect(() => {
     if (visible) {
+      setPackageRecordCode(initialValues?.pluginCode ? String(initialValues.pluginCode).trim() : '');
       if (initialValues) {
         // 如果有分类数据，需要转换为 TreeSelect 需要的格式
         let termTypeIds = [];
@@ -212,9 +245,10 @@ const StoreForm = ({ visible, onCancel, onSubmit, initialValues, dispatch }) => 
                     { pattern: /^[a-zA-Z0-9-_]+$/, message: '插件ID只能包含字母、数字、下划线和横线' },
                   ]}
                 >
-                  <Input 
+                  <Input
                     prefix={<CodeOutlined />}
-                    placeholder="请输入插件ID，如：example-plugin" 
+                    placeholder="请输入插件ID，如：example-plugin"
+                    disabled={!!initialValues?.pluginCode}
                   />
                 </Form.Item>
               </Col>
@@ -591,7 +625,7 @@ const StoreForm = ({ visible, onCancel, onSubmit, initialValues, dispatch }) => 
                 label={
                   <Space>
                     安装包
-                    <Tooltip title="上传 zip 替换商店内该插件的安装包；包内 plugin.yml 的 code 须与本插件编码一致">
+                    <Tooltip title="上传 zip 会替换安装包，并用包内 plugin.yml 同步插件编码（只读框会更新）、名称、版本、描述、主类、下载路径">
                       <InfoCircleOutlined style={{ color: '#999' }} />
                     </Tooltip>
                   </Space>
@@ -606,23 +640,31 @@ const StoreForm = ({ visible, onCancel, onSubmit, initialValues, dispatch }) => 
                       return Upload.LIST_IGNORE;
                     }
                     setPackageUploading(true);
-                    uploadPluginPackage(initialValues.pluginCode, file)
+                    const recordCode = (packageRecordCode || initialValues?.pluginCode || '').trim();
+                    if (!recordCode) {
+                      message.error('缺少当前插件记录编码，请关闭后重新打开编辑');
+                      setPackageUploading(false);
+                      return Upload.LIST_IGNORE;
+                    }
+                    uploadPluginPackage(recordCode, file)
                       .then((res) => {
                         if (res?.code !== 200 || res?.success === false) {
                           message.error(res?.message || '安装包上传失败');
                           return;
                         }
                         const plugin = res?.data;
-                        if (plugin?.pluginUrl) {
-                          form.setFieldsValue({
-                            downloadUrl: plugin.pluginUrl,
-                            version: plugin.version || form.getFieldValue('version'),
-                          });
+                        const patch = manifestFieldsFromUploadResponse(plugin);
+                        if (patch) {
+                          form.setFieldsValue(patch);
                         }
-                        if (plugin?.version) {
-                          form.setFieldsValue({ version: plugin.version });
+                        if (plugin?.pluginCode) {
+                          setPackageRecordCode(String(plugin.pluginCode).trim());
                         }
-                        message.success('安装包已更新，保存表单后生效');
+                        message.success(
+                          patch
+                            ? '安装包已替换，表单已同步包内清单字段'
+                            : '安装包已更新',
+                        );
                       })
                       .catch(() => {
                         message.error('安装包上传失败');
