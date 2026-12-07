@@ -3,7 +3,7 @@ import {Button, Divider, Drawer, message, notification, Popconfirm, Space, Tag, 
 import React, {useEffect, useRef, useState, useMemo, useCallback} from 'react';
 import {useIntl} from 'umi';
 import {FooterToolbar, PageContainer} from '@ant-design/pro-layout';
-import { adminListPageContainerProps } from '@/pages/commercial/_shared/pageContainerStyle';
+import { adminListPageContainerProps } from '@/components/ProTableX/pageContainerStyle';
 import ProTableX from '@/components/ProTableX';
 import ProDescriptions from '@ant-design/pro-descriptions';
 import useDesktopSticky from '@/components/ProTableX/useDesktopSticky';

@@ -4,7 +4,7 @@ import { PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-layout';
 import { connect, useIntl } from 'umi';
 import { buildAuthorityHelper } from '@/hooks/useAuthority';
-import { adminListPageContainerProps } from '@/pages/commercial/_shared/pageContainerStyle';
+import { adminListPageContainerProps } from '@/components/ProTableX/pageContainerStyle';
 import ProTableX from '@/components/ProTableX';
 import useDesktopSticky from '@/components/ProTableX/useDesktopSticky';
 import AddUserList from '@/pages/sys/user/components/add';

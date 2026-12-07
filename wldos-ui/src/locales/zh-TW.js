@@ -13,7 +13,6 @@ import pwa from './zh-TW/pwa';
 import settingDrawer from './zh-TW/settingDrawer';
 import settings from './zh-TW/settings';
 import portalOrg from './zh-TW/portalOrg';
-import flavorLocale from '@flavor-locales/zh-TW';
 export default {
   'navBar.lang': '語言',
   'layout.user.link.help': '幫助',
@@ -27,5 +26,4 @@ export default {
   ...pwa,
   ...component,
   ...portalOrg,
-  ...flavorLocale,
 };

@@ -3,7 +3,7 @@ import { connect } from 'umi';
 import { PageContainer } from '@ant-design/pro-layout';
 import { Result, Spin } from 'antd';
 import { buildAuthorityHelper } from '@/hooks/useAuthority';
-import { adminListPageContainerProps } from '@/pages/commercial/_shared/pageContainerStyle';
+import { adminListPageContainerProps } from '@/components/ProTableX/pageContainerStyle';
 import IdentityRegistryPanel from '@/pages/sys/org/components/IdentityRegistryPanel';
 import { getComSelectOption } from '@/pages/sys/com/service';
 

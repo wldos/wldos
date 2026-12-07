@@ -14,7 +14,7 @@ import RightContent from '@/components/GlobalHeader/RightContentAdmin';
 import styles from '@/wldos.less';
 import { renderIcon } from '@/utils/iconLibrary';
 import {wldosHeader} from "@/utils/utils";
-import { routeTitleByPath } from '../../config/routes.index';
+import { routeTitleByPath } from '../../config/routes';
 import { isDesktopEmbedded, mergeDesktopShellSite, resolveDesktopProLayoutBrand } from '@/utils/desktopEmbeddedBridge';
 const AdminLayout = (props) => {
   const {

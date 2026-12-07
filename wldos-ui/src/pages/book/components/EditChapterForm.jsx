@@ -13,7 +13,7 @@ import styles from "@/pages/book/create/components/Step2/index.less";
 import {picModal} from "@/pages/book/create/components/Step2";
 import ImageUpload from '@/pages/book/components/ImageUpload';
 import {upParams} from "@/components/FileUpload";
-import ContentAccessPolicyPanel from '@/pages/commercial/cms-access/components/ContentAccessPolicyPanel';
+import ContentAccessPolicyPanel from '@/components/cmsContent/ContentAccessPolicyPanel';
 
 const { SHOW_PARENT } = TreeSelect;
 

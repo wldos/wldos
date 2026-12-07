@@ -19,7 +19,7 @@ import {upParams} from "@/components/FileUpload";
 import {connect} from 'umi';
 import {canManageVisibilityScope} from '@/utils/userPrivilege';
 import {useBookFormPrivacyExtra} from '@/hooks/usePubVisibilityScopeEnum';
-import ContentAccessPolicyPanel from '@/pages/commercial/cms-access/components/ContentAccessPolicyPanel';
+import ContentAccessPolicyPanel from '@/components/cmsContent/ContentAccessPolicyPanel';
 
 const { SHOW_PARENT } = TreeSelect;
 const {Title, Text} = Typography;

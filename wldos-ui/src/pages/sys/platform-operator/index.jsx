@@ -9,7 +9,7 @@ import {
   PartitionOutlined,
   GlobalOutlined,
 } from '@ant-design/icons';
-import { adminListPageContainerProps } from '@/pages/commercial/_shared/pageContainerStyle';
+import { adminListPageContainerProps } from '@/components/ProTableX/pageContainerStyle';
 import { fetchPlatformOperatorContext } from './service';
 
 const { Text } = Typography;

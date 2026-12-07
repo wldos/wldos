@@ -16,10 +16,6 @@ import {
   resolveTabTitle,
 } from '@/pages/account/center/components/AccountCenterPanels';
 
-import AccountMembershipRow from '@/pages/commercial/_shared/AccountMembershipRow';
-
-const COMMERCIAL_FLAVOR = (process.env.APP_FLAVOR || 'commercial') !== 'community';
-
 /** 未配置 portal_account_center_tabs 时的默认 CMS 四页签 */
 const DEFAULT_CMS_TAB_DEFS = [
   { key: 'info', type: 'info', title: '我的信息' },
@@ -278,7 +274,6 @@ class Center extends Component {
                     <img alt="" src={currentUser.avatar} />
                     <div className={styles.name}>{currentUser.nickname}</div>
                     <div>{currentUser.remark}</div>
-                    {COMMERCIAL_FLAVOR ? <AccountMembershipRow /> : null}
                   </div>
                   {this.renderUserInfo(currentUser)}
                   <Divider dashed />

@@ -16,9 +16,9 @@ import '@/styles/markdown.css';
 import {genTdkCrumbs, genTdkCrumbsFor404} from "@/utils/utils";
 import {MenuOutlined} from '@ant-design/icons';
 import MarkdownImage from '@/components/MarkdownImage';
-import ContentAccessFooter from '@/pages/commercial/cms-access/components/ContentAccessFooter';
-import ContentAccessPubBody from '@/pages/commercial/cms-access/components/ContentAccessPubBody';
-import ContentTipBlock from '@/pages/commercial/cms-access/components/ContentTipBlock';
+import ContentAccessFooter from '@/components/cmsContent/ContentAccessFooter';
+import ContentAccessPubBody from '@/components/cmsContent/ContentAccessPubBody';
+import ContentTipBlock from '@/components/cmsContent/ContentTipBlock';
 import useCmsCommentEnabled from '@/pages/book/detail/useCmsCommentEnabled';
 
 const Document = ({

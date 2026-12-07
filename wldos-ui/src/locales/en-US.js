@@ -14,7 +14,6 @@ import settingDrawer from './en-US/settingDrawer';
 import settings from './en-US/settings';
 import pages from './en-US/pages';
 import portalOrg from './en-US/portalOrg';
-import flavorLocale from '@flavor-locales/en-US';
 export default {
   'navBar.lang': 'Languages',
   'layout.user.link.help': 'Help',
@@ -31,5 +30,4 @@ export default {
   ...component,
   ...pages,
   ...portalOrg,
-  ...flavorLocale,
 };

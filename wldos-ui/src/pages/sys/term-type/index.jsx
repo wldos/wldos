@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { PageContainer } from '@ant-design/pro-layout';
-import { adminListPageContainerProps } from '@/pages/commercial/_shared/pageContainerStyle';
+import { adminListPageContainerProps } from '@/components/ProTableX/pageContainerStyle';
 import { Card, List, Typography, Space, Tag, Empty, message, Button, Modal, Form, Input, Select, Pagination } from 'antd';
 import {
   FolderOutlined,

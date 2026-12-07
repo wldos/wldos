@@ -19,9 +19,9 @@ import ReactMarkdown from "react-markdown";
 import MarkdownImage from "@/components/MarkdownImage";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vs } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import ContentAccessFooter from '@/pages/commercial/cms-access/components/ContentAccessFooter';
-import ContentAccessPubBody from '@/pages/commercial/cms-access/components/ContentAccessPubBody';
-import ContentTipBlock from '@/pages/commercial/cms-access/components/ContentTipBlock';
+import ContentAccessFooter from '@/components/cmsContent/ContentAccessFooter';
+import ContentAccessPubBody from '@/components/cmsContent/ContentAccessPubBody';
+import ContentTipBlock from '@/components/cmsContent/ContentTipBlock';
 import useCmsCommentEnabled from '@/pages/book/detail/useCmsCommentEnabled';
 
 const getKey = (id, index) => `${id}-${index}`;

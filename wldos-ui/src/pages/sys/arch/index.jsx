@@ -5,7 +5,7 @@ import { connect } from 'umi';
 import { buildAuthorityHelper } from '@/hooks/useAuthority';
 import { resolveTenantScopeComId } from '@/utils/orgCreateUserDomain';
 import {FooterToolbar, PageContainer} from '@ant-design/pro-layout';
-import { adminListPageContainerProps } from '@/pages/commercial/_shared/pageContainerStyle';
+import { adminListPageContainerProps } from '@/components/ProTableX/pageContainerStyle';
 import ProTableX from '@/components/ProTableX';
 import useDesktopSticky from '@/components/ProTableX/useDesktopSticky';
 import isMobile from '@/hooks/isMobile';

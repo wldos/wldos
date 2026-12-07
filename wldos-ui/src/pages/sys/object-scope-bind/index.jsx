@@ -6,7 +6,7 @@ import ProTableX from '@/components/ProTableX';
 import useDesktopSticky from '@/components/ProTableX/useDesktopSticky';
 import FullscreenModal from '@/components/FullscreenModal';
 import { Form, Input, Select } from 'antd';
-import { adminListPageContainerProps } from '@/pages/commercial/_shared/pageContainerStyle';
+import { adminListPageContainerProps } from '@/components/ProTableX/pageContainerStyle';
 import { addEntity, fetchDimensionCatalog, queryPage, updateEntity } from './service';
 
 const formLayout = { labelCol: { span: 6 }, wrapperCol: { span: 16 } };

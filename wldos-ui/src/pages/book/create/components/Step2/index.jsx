@@ -29,7 +29,7 @@ import {
   PUB_VISIBILITY_SCOPE_FALLBACK,
   useBookFormPrivacyExtra,
 } from '@/hooks/usePubVisibilityScopeEnum';
-import ContentAccessPolicyPanel from '@/pages/commercial/cms-access/components/ContentAccessPolicyPanel';
+import ContentAccessPolicyPanel from '@/components/cmsContent/ContentAccessPolicyPanel';
 
 const { SHOW_PARENT } = TreeSelect;
 

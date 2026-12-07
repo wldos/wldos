@@ -14,9 +14,9 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus, vs } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import '@/styles/markdown.css';
 import MarkdownImage from '@/components/MarkdownImage';
-import ContentAccessFooter from '@/pages/commercial/cms-access/components/ContentAccessFooter';
-import ContentAccessPubBody from '@/pages/commercial/cms-access/components/ContentAccessPubBody';
-import ContentTipBlock from '@/pages/commercial/cms-access/components/ContentTipBlock';
+import ContentAccessFooter from '@/components/cmsContent/ContentAccessFooter';
+import ContentAccessPubBody from '@/components/cmsContent/ContentAccessPubBody';
+import ContentTipBlock from '@/components/cmsContent/ContentTipBlock';
 
 const {Text} = Typography;
 

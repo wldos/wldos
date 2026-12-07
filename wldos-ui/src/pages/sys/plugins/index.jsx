@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PageContainer } from '@ant-design/pro-layout';
-import { adminListPageContainerProps } from '@/pages/commercial/_shared/pageContainerStyle';
+import { adminListPageContainerProps } from '@/components/ProTableX/pageContainerStyle';
 import ProTableX from '@/components/ProTableX';
 import {Button, Tag, Space, Modal, message, Tooltip, Badge, Popconfirm, Drawer} from 'antd';
 import useDesktopSticky from '@/components/ProTableX/useDesktopSticky';

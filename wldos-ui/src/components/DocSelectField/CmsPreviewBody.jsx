@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import { bodyContent } from '@/utils/utils';
-import { resolveCmsBodyMimeType } from '@/pages/commercial/_shared/cmsContentMime';
+import { resolveCmsBodyMimeType } from '@/components/cmsContent/cmsContentMime';
 import '@/styles/markdown.css';
 
 /** 选择器预览：仅正文，Markdown 与 HTML 分轨渲染 */

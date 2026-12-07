@@ -1,6 +1,6 @@
 import React, {useEffect} from 'react';
 import {queryCodeUrl} from "@/pages/user/login/authcode/service";
-import { POST_LOGIN_RETURN_KEY } from '@/pages/commercial/cms-access/utils/accessCodeLoginRedirect';
+import { POST_LOGIN_RETURN_KEY } from '@/utils/postLoginRedirect';
 
 const AuthCode = (props) => {
   const { match: { params = {} }, location } = props;

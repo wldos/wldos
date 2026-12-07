@@ -27,7 +27,7 @@ import {upParams} from "@/components/FileUpload";
 import {loadTinyMCE} from "@/utils/loadTinyMCE";
 import { formContent } from '@/pages/book/create/components/Step2';
 import { useBookFormPrivacyExtra } from '@/hooks/usePubVisibilityScopeEnum';
-import ContentAccessPolicyPanel from '@/pages/commercial/cms-access/components/ContentAccessPolicyPanel';
+import ContentAccessPolicyPanel from '@/components/cmsContent/ContentAccessPolicyPanel';
 
 const { SHOW_PARENT } = TreeSelect;
 

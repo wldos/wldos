@@ -14,7 +14,7 @@ import FullscreenModal from '@/components/FullscreenModal';
 
 import { Form, Input, InputNumber, Select } from 'antd';
 
-import { adminListPageContainerProps } from '@/pages/commercial/_shared/pageContainerStyle';
+import { adminListPageContainerProps } from '@/components/ProTableX/pageContainerStyle';
 
 import {
 

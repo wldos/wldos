@@ -1,7 +1,7 @@
-import React, { Component, Suspense } from 'react';
+import React, { Component } from 'react';
 import { FormattedMessage, connect, history } from 'umi';
 import { GridContent } from '@ant-design/pro-layout';
-import { Menu, Spin } from 'antd';
+import { Menu } from 'antd';
 import BaseView from './components/base';
 import BindingView from './components/binding';
 import NotificationView from './components/notification';
@@ -11,21 +11,15 @@ import {
   settingsTabFromQuery,
   settingsTabToQuery,
 } from './settingsTabRegistry';
-import { fetchCmsCreatorCapabilitiesEnabled } from '@/pages/commercial/_shared/cmsCreatorCapabilities';
 import styles from './style.less';
-
-const CreatorPayeeSettingsView = React.lazy(() => import('./components/CreatorPayeeSettingsView'));
-const CreatorWechatMpSettingsView = React.lazy(() => import('./components/CreatorWechatMpSettingsView'));
 
 const { Item } = Menu;
 
-function buildMenuMap(cmsCreatorCapabilities) {
+function buildMenuMap() {
   const map = {};
-  resolveVisibleSettingsTabs({ cmsCreatorCapabilities }).forEach((tab) => {
-    const defaultMessage =
-      tab.key === 'creatorPayee' ? 'Creator payout' : tab.key;
+  resolveVisibleSettingsTabs().forEach((tab) => {
     map[tab.key] = (
-      <FormattedMessage id={tab.i18nId} defaultMessage={defaultMessage} />
+      <FormattedMessage id={tab.i18nId} defaultMessage={tab.key} />
     );
   });
   return map;
@@ -43,10 +37,8 @@ class Settings extends Component {
     super(props);
     this.state = {
       mode: 'inline',
-      menuMap: buildMenuMap(false),
+      menuMap: buildMenuMap(),
       selectKey: initialSelectKeyFromLocation(),
-      cmsCreatorCapabilities: false,
-      capabilitiesLoaded: false,
     };
   }
 
@@ -54,15 +46,6 @@ class Settings extends Component {
     const { dispatch } = this.props;
     dispatch({
       type: 'account/fetchCurrent',
-    });
-    fetchCmsCreatorCapabilitiesEnabled().then((enabled) => {
-      const cmsCreatorCapabilities = enabled === true;
-      const menuMap = buildMenuMap(cmsCreatorCapabilities);
-      let selectKey = this.state.selectKey;
-      if (!menuMap[selectKey]) {
-        selectKey = 'base';
-      }
-      this.setState({ cmsCreatorCapabilities, capabilitiesLoaded: true, menuMap, selectKey });
     });
     window.addEventListener('resize', this.resize);
     this.unlistenHistory = history.listen(({ location }) => {
@@ -143,20 +126,6 @@ class Settings extends Component {
 
       case 'notification':
         return <NotificationView currentUser={u}/>;
-
-      case 'creatorPayee':
-        return (
-          <Suspense fallback={<Spin />}>
-            <CreatorPayeeSettingsView />
-          </Suspense>
-        );
-
-      case 'creatorWechatMp':
-        return (
-          <Suspense fallback={<Spin />}>
-            <CreatorWechatMpSettingsView />
-          </Suspense>
-        );
 
       default:
         break;

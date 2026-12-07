@@ -24,8 +24,7 @@
 		<projectName>wldos</projectName>
 	</properties>
 
-	<!-- 分环境依赖：通过 Maven Profile 切换，避免手动注释记混 -->
-	<!-- 使用方式：mvn package / mvn package -Pdev / mvn package -Pprod / mvn package -Pdev-release（dev 配置+混淆包） / mvn package -Pdesktop / mvn package -Pcommunity
+	<!-- 分环境依赖：通过 Maven Profile 切换，避免手动注释记混
 		 构建命令：mvn clean install -pl com.wldos:wldos-web -am -DskipTests "-Dspring.profiles.active=dev" -P dev
 		 如果构建清理后调试启动提示找不到包，idea整个项目reload mvn 注意多个ide之间文件锁
 	-->
@@ -52,7 +51,7 @@
 				</dependency>
 			</dependencies>
 		</profile>
-		<!-- prod：与 dev 依赖一致，但商业模块使用混淆包（classifier=release），需先量产安装 *-release.jar 后再构建 -->
+		<!-- prod：与 dev 依赖一致 -->
 		<profile>
 			<id>prod</id>
 			<properties>
@@ -188,7 +187,7 @@
 						<descriptor>src/assembly/release.xml</descriptor>
 					</descriptors>
 					<finalName>${projectName}</finalName>
-					<appendAssemblyId>false</appendAssemblyId> <!-- 关键：不加 -release 后缀 -->
+					<appendAssemblyId>false</appendAssemblyId>
 				</configuration>
 				<executions>
 					<execution>

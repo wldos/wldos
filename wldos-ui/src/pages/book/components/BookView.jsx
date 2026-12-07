@@ -7,23 +7,19 @@ import {
   saveChapter,
   uploadFile
 } from "@/pages/book/service";
-// 自媒体发布助手扩展点：通过 webpack alias `@book-publish-ext` 在 commercial / community 之间切换。
-//   commercial → pages/commercial/social-publish/book-integration/*（真实实现）
-//   community  → pages/book/_ext/publish-stub/*（noop 兜底）
-// 这层中性 alias 让本开源组件不直接耦合 commercial 路径；社区分支删 commercial 目录后 webpack 仍能解析。
 import {
   bindMyPublishAccount as bindAssistantPublishAccount,
   queryMyPublishAccounts as queryAssistantPublishAccounts,
   querySupportedPlatforms as queryAssistantPlatforms,
   removeMyPublishAccount as removeAssistantPublishAccount,
-} from '@book-publish-ext/service';
+} from '@/pages/book/_ext/publish-stub/service';
 import {
   DEFAULT_SCHEDULE_POLICY,
   loadDefaultPublishContext,
   calcScheduleRule,
   createAssistantPublishJobs,
   fetchAssistantJobsForSource,
-} from '@book-publish-ext/assistantPublishCore';
+} from '@/pages/book/_ext/publish-stub/assistantPublishCore';
 import { submitCmsReviewFromBookEditor, applyWebBookPublishRequest } from '@/pages/book/utils/cmsReviewPublish';
 import {
   buildWorkbenchPlainExcerpt,
@@ -32,9 +28,9 @@ import {
 import config from "@/utils/config";
 import { isDesktopEmbedded, purgeDesktopExternalAccount } from '@/utils/desktopEmbeddedBridge';
 import MarkdownImage from '@/components/MarkdownImage';
-import PublishSettingsDrawer from '@book-publish-ext/components/PublishSettingsDrawer';
-import AccountManageModal from '@book-publish-ext/components/AccountManageModal';
-import PublishRecordModal from '@book-publish-ext/components/PublishRecordModal';
+import PublishSettingsDrawer from '@/pages/book/_ext/publish-stub/components/PublishSettingsDrawer';
+import AccountManageModal from '@/pages/book/_ext/publish-stub/components/AccountManageModal';
+import PublishRecordModal from '@/pages/book/_ext/publish-stub/components/PublishRecordModal';
 
 // ========== 大库懒加载 ==========
 // CodeMirror 相关（只在 Markdown 模式下加载）
@@ -394,17 +390,8 @@ const BookView = ({
   // TinyMCE 按需加载状态
   const [tinymceReady, setTinymceReady] = useState(false);
   const [EditorComponent, setEditorComponent] = useState(null);
-  /**
-   * 自媒体发布助手入口开关（双因子）：
-   *   1. APP_FLAVOR !== 'community'：社区版构建时 webpack 把 `@book-publish-ext` alias 切到 stub，
-   *      stub 是 noop 兜底（保证不报 Module not found），但 BookView 也不应让用户看到发布按钮 / 抽屉等入口；
-   *   2. isDesktopEmbedded()：发布助手依赖桌面壳注入的 window.cefQuery 做 JCEF 多账号 cookie 切换，云端浏览器没这前提。
-   * 两者必须同时满足，发布助手 UI 才会渲染；任意一项不满足 → 入口隐藏 + 异步函数也不会被调到 stub。
-   */
-  const assistantDesktopCommercial = useMemo(
-    () => process.env.APP_FLAVOR !== 'community' && isDesktopEmbedded(),
-    [],
-  );
+  /** 社区版不含自媒体发布助手；保留 stub 导入仅为避免 dead import 告警，入口恒关闭 */
+  const assistantDesktopCommercial = false;
   useEffect(() => () => {
     if (publishTipTimerRef.current) {
       clearTimeout(publishTipTimerRef.current);

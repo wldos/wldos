@@ -10,7 +10,7 @@ import React, { useRef } from 'react';
 import ProTable from '@ant-design/pro-table';
 import classNames from 'classnames';
 import isMobile from '@/hooks/isMobile';
-import { mergeAdminListSearch } from '@/pages/commercial/_shared/pageContainerStyle';
+import { mergeAdminListSearch } from '@/components/ProTableX/pageContainerStyle';
 import useAdminListBodyScroll from './useAdminListBodyScroll';
 import useAdminListStickyChrome from './useAdminListStickyChrome';
 import useAdminTableWheelPassthrough from './useAdminTableWheelPassthrough';

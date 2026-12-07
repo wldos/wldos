@@ -18,7 +18,7 @@ import { buildAuthorityHelper } from '@/hooks/useAuthority';
 import { PageContainer } from '@ant-design/pro-layout';
 import { auditComDomainFilterColumns } from '@/pages/sys/log/_shared/auditLogFilterColumns';
 import { useAuditLogListMeta } from '@/pages/sys/log/_shared/auditLogListMeta';
-import { adminListPageContainerProps } from '@/pages/commercial/_shared/pageContainerStyle';
+import { adminListPageContainerProps } from '@/components/ProTableX/pageContainerStyle';
 import { Drawer, Tag, Typography } from 'antd';
 import ProTableX from '@/components/ProTableX';
 import ProDescriptions from '@ant-design/pro-descriptions';
