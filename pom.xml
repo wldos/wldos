@@ -54,7 +54,6 @@
 		</developer>
 	</developers>
 	<modules>
-		<module>wldos-framework</module>
 		<module>modules/wldos-platform</module>
 		<module>modules/wldos-cms</module>
 		<module>wldos-plugins</module>
