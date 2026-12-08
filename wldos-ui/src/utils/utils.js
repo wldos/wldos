@@ -4,12 +4,10 @@ import {history} from "umi";
 import AvatarList from "@/components/AvatarList";
 import React from "react";
 import {Typography} from "antd";
-import styles from "@/pages/book/detail/style.less";
 import {Helmet} from "react-helmet";
 import {JSEncrypt} from "jsencrypt";
 import wldosStorage from "@/utils/wldostorage";
 import { isDesktopEmbedded } from "@/utils/desktopEmbeddedBridge";
-import BookClass from "@/pages/book/detail/components/BookClass";
 export const guest = "guest";
 
 const reg = /(((^https?:(?:\/\/)?)(?:[-;:&=\+\$,\w]+@)?[A-Za-z0-9.-]+(?::\d+)?|(?:www.|[-;:&=\+\$,\w]+@)[A-Za-z0-9.-]+)((?:\/[\+~%\/.\w-_]*)?\??(?:[-\+=&;%@.\w_]*)#?(?:[\w]*))?)$/;
@@ -240,17 +238,11 @@ export const selectToEnum = (selList = [{label:"", value:""},]) => {
   }
   return data;
 }
-// 详情页内容区
+// 富文本 HTML 片段（管理端等复用）
 export const bodyContent = (content) => (
   <Typography>
-    <div className={styles.entry} dangerouslySetInnerHTML={{ __html: content}} />
+    <div dangerouslySetInnerHTML={{ __html: content}} />
   </Typography>);
-
-// 文集详情页内容区
-export const bodyContentBook = (content, pId) => (<>
-  {bodyContent(content)}
-  <BookClass bookId={pId} />
-</>);
 
 // 将 favicon 转为当前页同源请求，避免 www / 非 www 混用导致请求被取消（icon canceled）
 const faviconHrefSameOrigin = (favicon) => {

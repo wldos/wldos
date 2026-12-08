@@ -1,14 +1,6 @@
 import React, {useEffect, useState} from 'react';
-import {Button, Form, Input, Select, TreeSelect, Typography} from 'antd';
+import {Button, Form, Input, Select, TreeSelect} from 'antd';
 import FullscreenModal from '@/components/FullscreenModal';
-import PortalStaticExtraPropsEditor from './PortalStaticExtraPropsEditor';
-import PortalStaticOrgExtraPropsEditor from './PortalStaticOrgExtraPropsEditor';
-import {
-  PORTAL_STATIC_HOME_URL_COM,
-  PORTAL_STATIC_HOME_URL_ORG,
-  resolvePortalStaticHomeKind,
-  isPortalStaticHomeResource,
-} from './portalStaticHomeKind';
 
 const FormItem = Form.Item;
 
@@ -24,8 +16,6 @@ const formLayout = {
 const UpdateForm = (props) => {
   const [form] = Form.useForm();
   const [urlVisible, setUrlVisible] = useState(false);
-  const [moduleNameWatch, setModuleNameWatch] = useState(props.values?.moduleName);
-  const [urlWatch, setUrlWatch] = useState(props.values?.url);
   const {
     onSubmit: handleUpdate,
     onCancel: handleUpdateModalVisible,
@@ -39,13 +29,6 @@ const UpdateForm = (props) => {
     setUrlVisible(values?.url);
   }, [values?.url]);
 
-  useEffect(() => {
-    if (updateModalVisible && values) {
-      setModuleNameWatch(values.moduleName);
-      setUrlWatch(values.url);
-    }
-  }, [updateModalVisible, values]);
-
   const handleNext = async () => {
     const fieldsValue = await form.validateFields();
     const value = {...values, ...fieldsValue};
@@ -54,11 +37,7 @@ const UpdateForm = (props) => {
 
   const handleChange = (v) => {
     setUrlVisible(v === 'url' || v === 'component');
-    setModuleNameWatch(v);
   };
-
-  const portalStaticKind = resolvePortalStaticHomeKind(moduleNameWatch, urlWatch);
-  const isPortalStaticHome = isPortalStaticHomeResource(moduleNameWatch, urlWatch);
 
   const renderContent = () => {
     return (
@@ -99,42 +78,16 @@ const UpdateForm = (props) => {
               },
             ]}
           >
-            <Input
-              placeholder="外链填完整 http(s)://..."
-              onChange={(e) => setUrlWatch(e.target.value)}
-            />
+            <Input placeholder="外链填完整 http(s)://..." />
           </FormItem>
         )}
         <FormItem
           name="extraProps"
-          label={isPortalStaticHome ? '门户首页版块（分区块 HTML）' : '扩展配置(JSON)'}
-          tooltip={
-            portalStaticKind === 'org'
-              ? '绑定组件 + home/static-org：开源门户 portalStaticOrg JSON。'
-              : portalStaticKind === 'com'
-                ? '绑定组件 + home/static：商业门户 portalStatic JSON。'
-                : '可选。JSON 扩展；门户静态首页见 docs/CMS官网静态首页可配置方案.md'
-          }
-          labelCol={isPortalStaticHome ? { span: 24 } : undefined}
-          wrapperCol={isPortalStaticHome ? { span: 24 } : undefined}
+          label="扩展配置(JSON)"
+          tooltip="可选。JSON 扩展字段，须为合法 JSON 字符串。"
         >
-          {portalStaticKind === 'org' ? (
-            <PortalStaticOrgExtraPropsEditor />
-          ) : portalStaticKind === 'com' ? (
-            <PortalStaticExtraPropsEditor />
-          ) : (
-            <Input.TextArea
-              rows={10}
-              placeholder={`示例（勿带注释）：\n{\n  "schemaType": "portalStatic",\n  "schemaVersion": 1,\n  "sections": {\n    "hero": "<div>自定义 Hero HTML</div>"\n  }\n}`}
-            />
-          )}
+          <Input.TextArea rows={10} placeholder='{"key": "value"}' />
         </FormItem>
-        {!isPortalStaticHome ? (
-          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-            门户首页：绑定组件 + <Typography.Text code>{PORTAL_STATIC_HOME_URL_COM}</Typography.Text>（商业）或{' '}
-            <Typography.Text code>{PORTAL_STATIC_HOME_URL_ORG}</Typography.Text>（开源），将切换为分区块 HTML 编辑。
-          </Typography.Paragraph>
-        ) : null}
       </>
     );
   };
@@ -149,7 +102,7 @@ const UpdateForm = (props) => {
 
   return (
     <FullscreenModal
-      width={isPortalStaticHome ? 960 : 640}
+      width={640}
       bodyStyle={{
         padding: '32px 40px 48px'
       }}
@@ -167,14 +120,6 @@ const UpdateForm = (props) => {
           termTypeId: props.values.termTypeId,
           url: props.values.url,
           extraProps: props.values.extraProps,
-        }}
-        onValuesChange={(changed) => {
-          if (Object.prototype.hasOwnProperty.call(changed, 'moduleName')) {
-            setModuleNameWatch(changed.moduleName);
-          }
-          if (Object.prototype.hasOwnProperty.call(changed, 'url')) {
-            setUrlWatch(changed.url);
-          }
         }}
       >
         {renderContent()}

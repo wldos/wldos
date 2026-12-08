@@ -55,7 +55,6 @@
 	</developers>
 	<modules>
 		<module>modules/wldos-platform</module>
-		<module>modules/wldos-cms</module>
 		<module>wldos-plugins</module>
 		<module>wldos-web</module>
 	</modules>
@@ -260,6 +259,11 @@
 	</dependencies>
 	<dependencyManagement>
 		<dependencies>
+			<dependency>
+				<groupId>com.wldos</groupId>
+				<artifactId>wldos-framework</artifactId>
+				<version>${wldos.version}</version>
+			</dependency>
 			<dependency>
 				<groupId>io.github.wldos</groupId>
 				<artifactId>wldos-sdk-api</artifactId>

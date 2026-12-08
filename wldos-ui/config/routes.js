@@ -59,59 +59,6 @@ const routes = [
         ],
       },
       {
-        path: '/space',
-        component: '../layouts/SecurityLayout',
-        routes: [
-          {
-            path: '/space',
-            redirect: '/space/book'
-          },
-          {
-            path: '/space/book',
-            component: './book',
-          },
-          {
-            path: '/space/book/:bookId',
-            component: './book',
-          },
-          {
-            path: '/space/book/:bookId/chapter/:chapterId',
-            component: './book',
-          },
-          {
-            component: '404',
-          },
-        ],
-      },
-      {
-        path: '/doc',
-        routes: [
-          {
-            path: '/doc',
-            component: './doc',
-          },
-          {
-            path: '/doc/',
-            component: './doc',
-          },
-          {
-            path: '/doc/book',
-            component: './doc',
-          },
-          {
-            path: '/doc/book/:bookId.html',
-            component: './doc',
-          },
-          {
-            path: '/doc/book/:bookId/chapter/:chapterId.html',
-            component: './doc',
-          },
-          {
-            component: '404',
-          },
-        ],
-      },
-      {
         path: '/admin',
         component: '../layouts/AdminLayout',
         routes: [
@@ -266,116 +213,6 @@ const routes = [
             ],
           },
           {
-            path: '/admin/book',
-            routes: [
-              {
-                path: '/admin/book/model',
-                component: './sys/category',
-              },
-              {
-                path: '/admin/book/lib',
-                component: './sys/category',
-              },
-              {
-                path: '/admin/book/sale',
-                component: './sys/category',
-              },
-              {
-                path: '/admin/book/audit',
-                component: './sys/category',
-              },
-              { path: '/*', component: './admindynamicrouter', hideInMenu: true },
-            ],
-          },
-          {
-            path: '/admin/info',
-            routes: [
-              {
-                path: '/admin/info/class',
-                component: './sys/category',
-              },
-              {
-                path: '/admin/info/flow',
-                component: './sys/category',
-              },
-              {
-                path: '/admin/info/order',
-                component: './sys/category',
-              },
-              {
-                path: '/admin/info/audit',
-                component: './sys/category',
-              },
-              { path: '/*', component: './admindynamicrouter', hideInMenu: true },
-            ],
-          },
-          {
-            path: '/admin/cms',
-            routes: [
-              {
-                path: '/admin/cms/pub',
-                routes: [
-                  {
-                    path: '/admin/cms/pub/chapter',
-                    component: './sys/article',
-                  },
-                  {
-                    path: '/admin/cms/pub/book',
-                    component: './sys/book',
-                  },
-                  {
-                    path: '/admin/cms/pub/info',
-                    component: './sys/info',
-                  },
-                  { path: '/*', component: './admindynamicrouter', hideInMenu: true },
-                ],
-              },
-              {
-                path: '/admin/cms/comment',
-                component: './sys/comment',
-              },
-              {
-                path: '/admin/cms/media',
-                component: './sys/category',
-              },
-              {
-                path: '/admin/cms/page',
-                component: './sys/category',
-              },
-              {
-                path: '/admin/cms/talk',
-                component: './sys/category',
-              },
-              {
-                path: '/admin/cms/appear',
-                component: './sys/category',
-              },
-              {
-                path: '/admin/cms/plugin',
-                component: './sys/category',
-              },
-              {
-                path: '/admin/cms/set',
-                component: './sys/category',
-              },
-              { path: '/*', component: './admindynamicrouter', hideInMenu: true },
-            ],
-          },
-          {
-            path: '/admin/collector',
-            routes: [
-              {
-                path: '/admin/collector/list',
-                component: './sys/collector',
-              },
-              {
-                path: '/admin/collector/rule',
-                component: './sys/collector/rule',
-              },
-              { path: '/*', component: './admindynamicrouter', hideInMenu: true },
-            ],
-          },
-          {
             path: '/admin/dev/wo-options',
             component: './sys/wo-options',
             name: '全局系统选项',
@@ -392,204 +229,37 @@ const routes = [
         ],
       },
       {
-        path: '/',
-        component: '../layouts/BasicLayout',
+        path: '/account',
+        component: '../layouts/SecurityLayout',
         routes: [
           {
-            path: '/index.html',
-            redirect: '/',
-          },
-          {
-            path: '/index.htm',
-            redirect: '/',
-          },
-          {
-            path: '/',
-            component: './home',
-          },
-          {
-            path: '/page/:page',
-            component: './home',
-          },
-          {
-            path: '/archives',
-            component: './home/archivesCategory',
-          },
-          {
-            path: '/archives/page/:page',
-            component: './home/archivesCategory',
-          },
-          {
-            path: '/archives/category/:slugCategory',
-            component: './home/archivesCategory',
-          },
-          {
-            path: '/archives/category/:slugCategory/page/:page',
-            component: './home/archivesCategory',
-          },
-          {
-            path: '/archives/tag/:slugTag',
-            component: './home/archivesTag',
-          },
-          {
-            path: '/archives/tag/:slugTag/page/:page',
-            component: './home/archivesTag',
-          },
-          {
-            path: '/archives-author/:userId.html',
-            component: './account/center/components/ArchivesAuthorRoute',
-          },
-          {
-            path: '/archives-author/:userId/page/:page',
-            component: './account/center/components/ArchivesAuthorRoute',
-          },
-          {
-            path: '/archives-like/:userId.html',
-            component: './account/center/components/Articles',
-          },
-          {
-            path: '/archives-like/:userId/page/:page',
-            component: './account/center/components/Articles',
-          },
-          {
-            path: '/archives-star/:userId.html',
-            component: './account/center/components/Articles',
-          },
-          {
-            path: '/archives-star/:userId/page/:page',
-            component: './account/center/components/Articles',
-          },
-          {
-            path: '/archives-:id.html',
-            component: './book/article',
-          },
-          {
-            path: '/archives-:id/:preview',
-            component: './book/article',
-          },
-          {
-            path: '/category',
-            component: './home/category',
-          },
-          {
-            path: '/content',
-            component: './home/productCategory',
-          },
-          { // 因umi框架前后两端的路由支持不够理想，采用小类的模式确定分类路由，slug为小类；content 表示内容付费（原 product 合集）
-            path: '/content/category/:slugCategory',
-            component: './home/productCategory',
-          },
-          {
-            path: '/content/tag/:slugTag',
-            component: './home/productTag',
-          },
-          {
-            path: '/info',
-            component: './home/infoCategory',
-          },
-          {
-            path: '/info/page/:page',
-            component: './home/infoCategory',
-          },
-          {
-            path: '/info/category/:slugCategory',
-            component: './home/infoCategory',
-          },
-          {
-            path: '/info/category/:slugCategory/page/:page',
-            component: './home/infoCategory',
-          },
-          {
-            path: '/info/tag/:slugTag',
-            component: './home/infoTag',
-          },
-          {
-            path: '/info/tag/:slugTag/page/:page',
-            component: './home/infoTag',
-          },
-          {
-            path: '/info-author/:userId.html',
-            component: './account/center/components/InfoAuthorRoute',
-          },
-          {
-            path: '/info-author/:userId/page/:page',
-            component: './account/center/components/InfoAuthorRoute',
-          },
-          {
-            path: '/search',
-            component: './search',
-          },
-          {
-            path: '/info/pub/create',
-            component: './book/create',
-          },
-          {
-            path: '/xiupu',
-            component: './book/create/pub',
-          },
-          {
-            path: '/content-:bookId.html',
-            component: './book/detail',
-          },
-          {
-            path: '/book-:bookId.html',
-            component: './book/read',
-          },
-          {
-            path: '/element-:id.html',
-            component: './book/read/element',
-          },
-          {
-            path: '/info-:infoId.html',
-            component: './book/detail/info',
-          },
-          {
-            path: '/content-:bookId/:preview',
-            component: './book/detail',
-          },
-          {
-            path: '/info-:infoId/:preview',
-            component: './book/detail/info',
-          },
-          {
-            path: '/element-:id/:preview',
-            component: './book/read/element',
-          },
-          {
             path: '/account',
-            routes: [
-              {
-                path: '/',
-                redirect: '/account/center',
-              },
-              {
-                path: '/account/center',
-                component: './account/center',
-              },
-              {
-                path: '/account/settings',
-                component: './account/settings',
-              },
-            ],
+            redirect: '/account/center',
           },
           {
-            path: '/404',
-            component: '404',
+            path: '/account/center',
+            component: './account/center',
           },
           {
-            path: '/:slug',
-            component: './book/page',
-          },
-          // 动态占位路由：用于承载后端动态返回的页面（菜单融合显示，页面由 dynamicrouter 渲染）
-          {
-            path: '/*',
-            component: './dynamicrouter',
-            hideInMenu: true,
+            path: '/account/settings',
+            component: './account/settings',
           },
           {
             component: '404',
           },
         ],
+      },
+      {
+        path: '/index.html',
+        redirect: '/admin',
+      },
+      {
+        path: '/index.htm',
+        redirect: '/admin',
+      },
+      {
+        path: '/',
+        redirect: '/admin',
       },
     ],
   },

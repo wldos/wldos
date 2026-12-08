@@ -3,9 +3,7 @@ import { Avatar, Card, Col, Divider, Input, Row, Space, Tag } from 'antd';
 import React, { Component, useState, useRef } from 'react';
 import { GridContent } from '@ant-design/pro-layout';
 import { Link, connect } from 'umi';
-import InfoList from './components/InfoList';
 import styles from './Center.less';
-import Articles from '@/pages/account/center/components/Articles';
 import { saveTags } from '@/pages/account/center/service';
 import { queryAccountCenterTabDefs } from '@/services/user';
 import {
@@ -16,12 +14,12 @@ import {
   resolveTabTitle,
 } from '@/pages/account/center/components/AccountCenterPanels';
 
-/** 未配置 portal_account_center_tabs 时的默认 CMS 四页签 */
-const DEFAULT_CMS_TAB_DEFS = [
-  { key: 'info', type: 'info', title: '我的信息' },
-  { key: 'book', type: 'book', title: '我的作品' },
-  { key: 'applications', type: 'applications', title: '我关注的' },
-  { key: 'projects', type: 'projects', title: '我喜欢的' },
+/** OEM / 纯系统管理：无 CMS 门户页签时的默认账户中心 */
+const DEFAULT_TAB_DEFS = [
+  { key: 'permission', type: 'permission', title: '我的权限' },
+  { key: 'shortcuts', type: 'shortcuts', title: '我的常用' },
+  { key: 'login_log', type: 'login_log', title: '我的登录日志' },
+  { key: 'op_log', type: 'op_log', title: '我的操作记录' },
 ];
 
 const TagList = ({ tags }) => {
@@ -40,7 +38,6 @@ const TagList = ({ tags }) => {
   };
 
   const handleInputChange = (e) => {
-    // 限制标签最大8个字符长度
     setInputValue(e.target.value.slice(0, 8));
   };
 
@@ -57,7 +54,6 @@ const TagList = ({ tags }) => {
       tempsTags = [...oldTag, ...newTags];
     }
 
-    // 后台保存
     await saveTags(tempsTags);
   };
 
@@ -71,7 +67,6 @@ const TagList = ({ tags }) => {
       };
       tempsTags.push(newTag);
 
-      // 后台保存
       await saveTags(tempsTags);
 
       setNewTags([...newTags, newTag]);
@@ -126,9 +121,9 @@ const CATEGORY_TAG_COLOR = {
 
 class Center extends Component {
   state = {
-    tabKey: 'info',
-    tabDefs: DEFAULT_CMS_TAB_DEFS,
-    operationTabList: DEFAULT_CMS_TAB_DEFS.map((d) => ({
+    tabKey: 'permission',
+    tabDefs: DEFAULT_TAB_DEFS,
+    operationTabList: DEFAULT_TAB_DEFS.map((d) => ({
       key: d.key,
       tab: <span>{resolveTabTitle(d)}</span>,
     })),
@@ -139,21 +134,23 @@ class Center extends Component {
     dispatch({
       type: 'account/fetchCurrent',
     });
-    this.queryCategory(dispatch);
     this.loadAccountCenterTabs();
     dispatch({ type: 'user/fetchCurrent' });
   }
 
   loadAccountCenterTabs = async () => {
-    let defs = DEFAULT_CMS_TAB_DEFS;
+    let defs = DEFAULT_TAB_DEFS;
     try {
       const res = await queryAccountCenterTabDefs();
       const raw = res?.data?.data ?? res?.data;
       if (Array.isArray(raw) && raw.length > 0) {
-        defs = raw;
+        defs = raw.filter((d) => !['info', 'book', 'applications', 'projects'].includes(d.type || d.key));
+        if (defs.length === 0) {
+          defs = DEFAULT_TAB_DEFS;
+        }
       }
     } catch (e) {
-      defs = DEFAULT_CMS_TAB_DEFS;
+      defs = DEFAULT_TAB_DEFS;
     }
     const operationTabList = defs.map((d) => ({
       key: d.key,
@@ -164,14 +161,8 @@ class Center extends Component {
       return {
         tabDefs: defs,
         operationTabList,
-        tabKey: keepKey ? prev.tabKey : defs[0]?.key || 'info',
+        tabKey: keepKey ? prev.tabKey : defs[0]?.key || 'permission',
       };
-    });
-  };
-
-  queryCategory = (dispatch) => {
-    dispatch({
-      type: 'bookSpace/fetchCategory',
     });
   };
 
@@ -181,26 +172,10 @@ class Center extends Component {
     });
   };
 
-  renderChildrenByTabKey = (tabKey, u, categories, tagData) => {
+  renderChildrenByTabKey = (tabKey, u) => {
     const { tabDefs } = this.state;
     const def = tabDefs.find((t) => t.key === tabKey);
     const type = def?.type || tabKey;
-
-    if (type === 'info') {
-      return <InfoList count={16} id={u.id} pubType="info" categoryList={categories} tagData={tagData} />;
-    }
-
-    if (type === 'book') {
-      return <InfoList count={16} id={u.id} categoryList={categories} tagData={tagData} />;
-    }
-
-    if (type === 'projects') {
-      return <Articles count={16} url={`/archives-star/${u.id}.html`} />;
-    }
-
-    if (type === 'applications') {
-      return <Articles count={16} url={`/archives-like/${u.id}.html`} />;
-    }
 
     if (type === 'permission') {
       return <AccountPermissionsPanel userId={u.id} />;
@@ -253,7 +228,7 @@ class Center extends Component {
 
   render() {
     const { tabKey, operationTabList } = this.state;
-    const { currentUser = {}, currentUserLoading, categories, tagData } = this.props;
+    const { currentUser = {}, currentUserLoading } = this.props;
     if (!currentUser.id) return '';
 
     const dataLoading = currentUserLoading || !(currentUser && Object.keys(currentUser).length);
@@ -323,7 +298,7 @@ class Center extends Component {
               activeTabKey={tabKey}
               onTabChange={this.onTabChange}
             >
-              {this.renderChildrenByTabKey(tabKey, currentUser, categories, tagData)}
+              {this.renderChildrenByTabKey(tabKey, currentUser)}
             </Card>
           </Col>
         </Row>
@@ -332,9 +307,7 @@ class Center extends Component {
   }
 }
 
-export default connect(({ loading, account, bookSpace }) => ({
+export default connect(({ loading, account }) => ({
   currentUser: account.currentUser,
   currentUserLoading: loading.effects['account/fetchCurrent'],
-  categories: bookSpace.categories,
-  tagData: bookSpace.tagData,
 }))(Center);
